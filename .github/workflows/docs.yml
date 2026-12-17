@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install Dependencies
@@ -27,15 +27,8 @@ jobs:
       - name: Build Documentation
         run: npm run docs:build
 
-      - name: Copy Docs to Root
-        run: |
-          # Copy the contents of the nested docs directory to the root docs directory
-          cp -r ./docs/ngx-cachr/0.0.0/* ./docs/
-          # Remove the nested directory structure
-          rm -rf ./docs/ngx-cachr
-
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
+          publish_dir: ./generated-docs

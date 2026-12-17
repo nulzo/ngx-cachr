@@ -1,34 +1,26 @@
-<div style="width: 100%;" align="center">
+<div align="center">
   <a href="https://github.com/nulzo/ngx-cachr">
-    <img src="docs/images/ngx-cachr-finished-png.png" style="width: 300px;" alt="ngx-cachr logo">
+    <img src="https://raw.githubusercontent.com/nulzo/ngx-cachr/main/docs/images/ngx-cachr-finished-png.png" width="300" alt="ngx-cachr logo">
   </a>
 </div>
 
-<br/>
-
 <p align="center">
-  <strong>A slim, signal-based caching library for Angular.</strong>
+  <strong>Signal-native data fetching and caching for Angular.</strong>
 </p>
 
-<br/>
-
 <p align="center">
-  <a href="https://www.npmjs.com/package/ngx-cachr">
-    <img src="https://img.shields.io/npm/v/ngx-cachr.svg" alt="npm version">
-  </a>
-  <a href="https://www.npmjs.com/package/ngx-cachr">
-    <img src="https://img.shields.io/npm/dm/ngx-cachr.svg" alt="npm downloads">
-  </a>
-  <a href="https://github.com/nulzo/ngx-cachr/blob/main/LICENSE">
-    <img src="https://img.shields.io/npm/l/ngx-cachr.svg" alt="license">
-  </a>
+  <a href="https://www.npmjs.com/package/ngx-cachr"><img src="https://img.shields.io/npm/v/ngx-cachr.svg" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/ngx-cachr"><img src="https://img.shields.io/npm/dm/ngx-cachr.svg" alt="npm downloads"></a>
+  <a href="https://github.com/nulzo/ngx-cachr/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
-
-<!-- <p align="center">
-  Inspired by libraries like <a href="https://swr.vercel.app/">SWR</a> and <a href="https://tanstack.com/query/latest">TanStack Query</a>, but built specifically for Angular's Signals architecture.
-</p> -->
 
 ---
+
+- **One source of truth per key.** Components that use the same key share their data and their requests.
+- **Three strategies**: `swr`, `cache-first` and `network-first`.
+- **Robust by default**: retries with backoff, cancellation, offline pausing and garbage collection.
+- **Opt-in persistence** in `localStorage` or `sessionStorage`, with limits on size and age.
+- **Ready for SSR and zoneless.** No dependencies besides Angular and `tslib`.
 
 ## Installation
 
@@ -36,117 +28,133 @@
 npm install ngx-cachr
 ```
 
-## Features
+Requires Angular 21 or 22.
 
-- **Signal-Based**: Fully built on signals for modern and granular reactivity.
-- **Flexible Strategies**: Support for `cache-first`, `network-first`, and `stale-while-revalidate` (SWR).
-- **Multi-Layer Caching**: Memory cache using [LRU](https://en.wikipedia.org/wiki/Cache_replacement_policies) and persistent cache via LocalStorage.
-- **Lightweight**: Minimal footprint, tree-shakeable.
+> **Version 1.0 is in development.** Coming from 0.x? See the [changelog](https://github.com/nulzo/ngx-cachr/blob/main/CHANGELOG.md) for what changed.
 
 ## Usage
 
-### 1. Provide the Service
-
-Add `provideNgxCachr` to your application configuration (usually `app.config.ts`).
+### Load data
 
 ```typescript
-import { ApplicationConfig } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { provideNgxCachr } from 'ngx-cachr';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes),
-    provideNgxCachr({
-      prefix: 'angular-app:',   // prefix for storage keys (whatever you want)
-      defaultTtl: 300000,       // 5 minutes
-      defaultStrategy: 'swr',   // stale while revalidate
-      debug: true               // adds logging
-    })
-  ]
-};
-```
-
-### 2. Use in Components
-
-Use the `cachedResource` function to fetch and cache data. It returns a `CachedResource` object with `data`, `status`, and `error` signals.
-
-```typescript
-import { Component, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { Component, inject, input } from '@angular/core';
 import { cachedResource } from 'ngx-cachr';
+import { UserApi } from './user-api';
 
 @Component({
-  selector: 'app-user-profile',
-  standalone: true,
-  imports: [CommonModule],
+  selector: 'app-user',
   template: `
-    @if (user.status() === 'loading') {
-      <p>Loading...</p>
-    } @else if (user.error()) {
-      <p>Error loading user</p>
-    } @else if (user.data()) {
-      <h1>{{ user.data()?.name }}</h1>
-      <p>Email: {{ user.data()?.email }}</p>
-      
+    @if (user.data(); as data) {
+      <h1>{{ data.name }}</h1>
       <button (click)="user.invalidate()">Refresh</button>
+    } @else if (user.error()) {
+      <p>Could not load the user.</p>
+    } @else {
+      <p>Loading...</p>
     }
-    
-    @if (user.status() === 'revalidating') {
-      <small>Updating in background...</small>
-    }
-  `
+  `,
 })
-export class UserProfileComponent {
-  http = inject(HttpClient);
+export class UserComponent {
+  private readonly api = inject(UserApi);
+  readonly userId = input.required<number>();
 
-  // the most simple usage. 
-  // personally, i'd move this to a service, but it's just an example.
-  user = cachedResource({
-    key: 'user-current',
-    loader: () => firstValueFrom(this.http.get<any>('/api/user')),
-    ttl: 60 * 1000, // keep fresh for 1 minute
-  });
+  readonly user = cachedResource(() => ({
+    key: ['user', this.userId()],
+    loader: ({ key: [, id], abortSignal }) => this.api.getUser(id, abortSignal),
+  }));
 }
 ```
 
-### 3. Reactive Keys (Dependent Queries)
+When `userId` changes, the resource switches to the entry of the new key. If nothing depends on signals, pass the options directly instead of a function.
 
-Pass a function that returns the options to make the query reactive. When dependencies change (signals used inside), the resource automatically re-fetches.
+Two habits make loaders safe:
+
+- **Take the id from `key`**, not from the signal. The signal may have changed by the time a loader runs again, for example for a retry.
+- **Pass on `abortSignal`** if you can. Requests that nobody needs anymore are then cancelled. Without it, they finish in the background and are cached.
+
+### Change data
 
 ```typescript
-userId = signal(1);
+// Show the change immediately, everywhere the key is used.
+this.user.mutate((previous) => ({ ...previous!, name: 'Ada' }));
 
-user = cachedResource(() => ({
-  key: ['user', this.userId()], // key changes when userId changes
-  loader: () => this.fetchUser(this.userId())
-}));
-
-nextUser() {
-  // user.data() will automatically update now
-  this.userId.update(id => id + 1);
-}
+// Fetch again, everywhere the key is used.
+await this.user.invalidate();
 ```
+
+A request that is running when you call `mutate` is discarded, so an old response cannot undo your change.
+
+### Work with the cache from anywhere
+
+```typescript
+import { CacheClient } from 'ngx-cachr';
+
+const client = inject(CacheClient);
+
+await client.fetch({ key: ['user', 1], loader }); // e.g. in a route resolver
+client.getData(['user', 1]);
+client.setData(['user', 1], user);
+
+await client.invalidate(['user']); // everything whose key starts with 'user'
+await client.invalidate({ tags: ['team'] }); // everything tagged 'team'
+await client.invalidate({ key: ['user', 1], exact: true });
+
+client.cancel(['user']);
+client.remove(['user']);
+client.clear(); // memory and disk: call this on logout
+```
+
+## Strategies
+
+| Strategy        | Fresh data in the cache                     | Stale data in the cache                     | If the request fails |
+| --------------- | ------------------------------------------- | ------------------------------------------- | -------------------- |
+| `swr` (default) | Shown, no request                           | Shown, and refetched in the background      | Cached data stays    |
+| `cache-first`   | Shown, no request                           | Not shown, waits for the request            | Error, without data  |
+| `network-first` | Not shown yet, always waits for the request | Not shown yet, always waits for the request | Cached data is shown |
+
+## Resource options
+
+| Option              | Default             | Description                                                                    |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `key`               | required            | Identifies the entry. Compared by value; may contain arrays and plain objects. |
+| `loader`            | required            | Loads the data. Receives `{ key, abortSignal }`.                               |
+| `ttl`               | 5 minutes           | How long data counts as fresh, in ms.                                          |
+| `gcTime`            | 5 minutes           | How long unused data stays in memory, in ms.                                   |
+| `strategy`          | `'swr'`             | See above.                                                                     |
+| `storage`           | `'memory'`          | `'local'` or `'session'` to survive reloads. Do not persist secrets.           |
+| `tags`              | `[]`                | Labels for invalidating related entries together.                              |
+| `retry`             | `3` (server: never) | A number, a boolean, or `(failureCount, error) => boolean`.                    |
+| `retryDelay`        | 1s, 2s, 4s, ... 30s | Milliseconds, or `(failureCount, error) => number`.                            |
+| `networkMode`       | `'online'`          | `'offlineFirst'` or `'always'` to load without a connection.                   |
+| `structuralSharing` | `true`              | Keep the references of unchanged parts when new data arrives.                  |
 
 ## Configuration
 
-### `CacheConfig`
+Optional. Everything except `key`, `loader` and `tags` can be set globally. The global name of `ttl` is `staleTime`.
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `prefix` | `string` | `'ngx-cachr:'` | Namespace for storage keys. |
-| `version` | `number` | `1` | Cache version. Bump to invalidate all persistent storage. |
-| `defaultTtl` | `number` | `300000` | Default time-to-live in ms (5 mins). |
-| `defaultStrategy` | `'cache-first' \| 'network-first' \| 'swr'` | `'swr'` | Default caching strategy. |
-| `memory.maxEntries` | `number` | `100` | Max items in memory (LRU). |
+```typescript
+import { provideNgxCachr } from 'ngx-cachr';
 
-### Caching Strategies
+bootstrapApplication(App, {
+  providers: [
+    provideNgxCachr({
+      prefix: 'shop:',
+      defaults: { staleTime: 60_000, storage: 'local' },
+    }),
+  ],
+});
+```
 
-- **`swr` (Stale-While-Revalidate)**: Returns cached data immediately (if available), then fetches from network in the background to update the cache. Best for UI responsiveness.
-- **`cache-first`**: Returns cached data if fresh. Only fetches from network if cache is missing or stale.
-- **`network-first`**: Always fetches from network. Falls back to cache if network fails.
+| Option                   | Default        | Description                                                   |
+| ------------------------ | -------------- | ------------------------------------------------------------- |
+| `prefix`                 | `'ngx-cachr:'` | Separates persisted data from other apps on the same origin.  |
+| `version`                | `1`            | Change it to discard persisted data, e.g. after a new format. |
+| `defaults`               |                | Policy for resources that do not set their own.               |
+| `maxEntries`             | `1000`         | Unused entries kept in memory, least recently used first out. |
+| `persistence.maxEntries` | `100`          | Entries persisted per storage, oldest first out.              |
+| `persistence.maxAge`     | 24 hours       | How long persisted entries are kept, in ms.                   |
+| `debug`                  | `false`        | Log every cache change with `console.debug`.                  |
 
 ## License
 
-MIT
+[MIT](https://github.com/nulzo/ngx-cachr/blob/main/LICENSE.md)

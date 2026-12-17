@@ -28,7 +28,7 @@ First, let's create a utility or a base service method that enhances the standar
 
 ```typescript
 import { computed, Signal } from '@angular/core';
-import { cachedResource, CachedResourceOptions, CachedResource } from 'ngx-cachr';
+import { cachedResource, CacheKey, CachedResourceOptions, CachedResource } from 'ngx-cachr';
 
 export interface QueryResource<T> extends CachedResource<T> {
   isLoading: Signal<boolean>;
@@ -37,8 +37,8 @@ export interface QueryResource<T> extends CachedResource<T> {
   isRevalidating: Signal<boolean>;
 }
 
-export function createQuery<T>(
-  optionsOrFn: CachedResourceOptions<T> | (() => CachedResourceOptions<T>)
+export function createQuery<T, const K extends CacheKey = CacheKey>(
+  optionsOrFn: CachedResourceOptions<T, K> | (() => CachedResourceOptions<T, K>)
 ): QueryResource<T> {
   const resource = cachedResource(optionsOrFn);
 
@@ -46,7 +46,8 @@ export function createQuery<T>(
     ...resource,
     isLoading: computed(() => resource.status() === 'loading'),
     isError: computed(() => resource.status() === 'error'),
-    isSuccess: computed(() => resource.status() === 'success'),
+    // Data stays available while it is refreshed
+    isSuccess: computed(() => ['success', 'revalidating'].includes(resource.status())),
     isRevalidating: computed(() => resource.status() === 'revalidating'),
   };
 }
@@ -57,7 +58,7 @@ export function createQuery<T>(
 Now we use `createQuery` in our domain services. This keeps our service logic clean and focused on *what* to fetch, not *how* to track state.
 
 ```typescript
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, Signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { createQuery } from '../utils/query-resource';
@@ -75,7 +76,7 @@ export class UserService {
   getUser(id: Signal<number>) {
     return createQuery(() => ({
       key: ['user', id()],
-      loader: () => firstValueFrom(this.http.get<User>(`/api/users/${id()}`)),
+      loader: ({ key: [, userId] }) => firstValueFrom(this.http.get<User>(`/api/users/${userId}`)),
       ttl: 5 * 60 * 1000
     }));
   }
@@ -100,7 +101,6 @@ import { UserService } from '../../services/user.service';
 
 @Component({
   selector: 'app-user-profile',
-  standalone: true,
   template: `
     <div class="toolbar">
       <button (click)="nextUser()">Next User</button>

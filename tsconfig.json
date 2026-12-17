@@ -8,9 +8,7 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "paths": {
-      "ngx-cachr": [
-        "./dist/ngx-cachr"
-      ]
+      "ngx-cachr": ["./dist/ngx-cachr"]
     },
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,

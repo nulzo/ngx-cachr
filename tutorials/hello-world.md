@@ -4,7 +4,7 @@ This tutorial demonstrates the simplest possible usage of `ngx-cachr` to fetch a
 
 ## 1. Setup
 
-First, ensure you have provided the `NgxCachrService` in your application config:
+This step is optional. It turns on logging, so that you can see the cache at work:
 
 ```typescript
 // app.config.ts
@@ -25,14 +25,13 @@ export const appConfig: ApplicationConfig = {
 We'll create a standalone component that fetches a greeting.
 
 ```typescript
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { cachedResource } from 'ngx-cachr';
 
 @Component({
   selector: 'app-hello-world',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [DatePipe],
   template: `
     <h1>Hello World Demo</h1>
 
@@ -76,7 +75,8 @@ export class HelloWorldComponent {
         timestamp: Date.now()
       };
     },
-    ttl: 60 * 1000 // Cache for 1 minute
+    ttl: 60 * 1000, // Fresh for 1 minute
+    storage: 'local' // Survive a page reload
   });
 }
 ```
@@ -84,5 +84,5 @@ export class HelloWorldComponent {
 ## 3. What to Expect
 
 1.  **First Load**: You will see "Loading greeting..." for 1 second. Then the card appears.
-2.  **Refresh Page**: If you refresh the browser within 1 minute, the data will appear **instantly** because it is served from LocalStorage/Memory.
-3.  **Invalidate**: Clicking "Refresh" invalidates the cache key `'greeting'`, causing a re-fetch from the "server".
+2.  **Refresh Page**: If you refresh the browser within 1 minute, the data will appear **instantly** because it is restored from `localStorage`.
+3.  **Invalidate**: Clicking "Refresh" fetches the greeting again. The old one stays visible until the new one arrives.

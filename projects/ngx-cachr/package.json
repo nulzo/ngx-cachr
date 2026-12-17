@@ -1,9 +1,27 @@
 {
   "name": "ngx-cachr",
-  "version": "0.1.0",
+  "version": "1.0.0-alpha.0",
+  "description": "A signal-native data fetching and caching library for Angular.",
+  "keywords": [
+    "angular",
+    "signals",
+    "cache",
+    "swr",
+    "stale-while-revalidate",
+    "data-fetching",
+    "query"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/nulzo/ngx-cachr#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nulzo/ngx-cachr.git",
+    "directory": "projects/ngx-cachr"
+  },
+  "bugs": "https://github.com/nulzo/ngx-cachr/issues",
   "peerDependencies": {
-    "@angular/common": "^21.0.0",
-    "@angular/core": "^21.0.0"
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0"
   },
   "dependencies": {
     "tslib": "^2.3.0"

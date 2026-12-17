@@ -25,14 +25,18 @@
           "defaultConfiguration": "production"
         },
         "test": {
-          "builder": "@angular/build:karma",
+          "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/ngx-cachr/tsconfig.spec.json",
-            "main": "projects/ngx-cachr/src/test.ts",
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ]
+            "buildTarget": "ngx-cachr:build:development",
+            "runner": "vitest",
+            "coverageExclude": ["**/testing/**", "**/*.spec.ts"],
+            "coverageThresholds": {
+              "statements": 95,
+              "branches": 90,
+              "functions": 95,
+              "lines": 95
+            }
           }
         }
       }

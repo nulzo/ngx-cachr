@@ -23,9 +23,12 @@ export class PostService {
     return cachedResource(() => ({
       // The key includes the page number, creating a unique cache entry per page
       key: ['posts', page()], 
-      loader: async () => {
-        const p = page();
-        const response = await fetch(`https://jsonplaceholder.typicode.com/posts?_page=${p}&_limit=5`);
+      // Take the page from the key: the signal may have changed by the time this runs again
+      loader: async ({ key: [, p], abortSignal }) => {
+        const response = await fetch(
+          `https://jsonplaceholder.typicode.com/posts?_page=${p}&_limit=5`,
+          { signal: abortSignal },
+        );
         return await response.json() as Post[];
       },
       ttl: 5 * 60 * 1000 // 5 minutes per page
@@ -40,14 +43,11 @@ We use a `signal` to track the current page. Since `cachedResource` is reactive,
 
 ```typescript
 // post-list.component.ts
-import { Component, inject, signal, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { PostService } from './post.service';
 
 @Component({
   selector: 'app-post-list',
-  standalone: true,
-  imports: [CommonModule],
   template: `
     <h2>Paginated Posts</h2>
 

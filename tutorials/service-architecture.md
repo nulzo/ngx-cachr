@@ -28,7 +28,7 @@ export class ApiService {
 Instead of calling `cachedResource` in components directly with inline loaders, expose them as methods in a domain service. This keeps your components clean and logic reusable.
 
 ```typescript
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { cachedResource } from 'ngx-cachr';
 import { ApiService } from '../../core/api.service';
 import { Product } from './product.model';
@@ -45,9 +45,8 @@ export class ProductService {
     return cachedResource(() => ({
       key: ['products', category()],
       // Only fetch if category is present
-      loader: async () => {
-        const cat = category();
-        if (!cat) return []; 
+      loader: async ({ key: [, cat] }) => {
+        if (!cat) return [];
         return this.api.get<Product[]>('/products', { category: cat });
       },
       ttl: 5 * 60 * 1000, // 5 minutes
@@ -62,8 +61,8 @@ export class ProductService {
   getProduct(id: () => string) {
     return cachedResource(() => ({
       key: ['product', id()],
-      loader: () => this.api.get<Product>(`/products/${id()}`),
-      strategy: 'cache-first' // don't re-fetch if we have it in memory/storage
+      loader: ({ key: [, productId] }) => this.api.get<Product>(`/products/${productId}`),
+      strategy: 'cache-first' // never show stale data
     }));
   }
 }

@@ -9,13 +9,12 @@ We have a user profile form. When we save, we want to update the UI immediately 
 ## The Component
 
 ```typescript
-import { Component, inject } from '@angular/core';
+import { Component, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { cachedResource } from 'ngx-cachr';
 
 @Component({
   selector: 'app-user-profile',
-  standalone: true,
   imports: [FormsModule],
   template: `
     <h3>User Profile</h3>
@@ -90,6 +89,6 @@ export class UserProfileComponent {
 
 ## Key Concepts
 
--   **`mutate(newData)`**: Directly updates the signal `data` and the underlying cache (Memory & Storage). This is perfect for instant UI feedback.
+-   **`mutate(newData)`**: Updates the cached data, in every component that uses the key. Pass a function to derive it from the previous data. A request that is running is discarded, so it cannot undo the change.
 -   **Error Handling**: If the API call fails, you can simply call `mutate` again with the old data to rollback the changes.
--   **Persistence**: Since `mutate` updates the storage driver, if the user refreshes the page immediately after an optimistic update, they will still see the new data.
+-   **Persistence**: With `storage: 'local'` or `'session'`, the change also survives a page reload.
