@@ -1,10 +1,13 @@
 import type { CacheEnvironment } from './environment';
 import { createMatcher } from './filter';
+import { toQueryOptions, type InfiniteQueryOptions } from './infinite';
 import { hashKey } from './key';
 import { DEFAULT_POLICY, resolveOptions, resolvePolicy, type ResolvedOptions } from './options';
 import type { Query, QuerySubscriber } from './query';
 import { QueryCache } from './query-cache';
 import { QueryPersistence, type StoreResolver } from './query-persistence';
+import { resolveValue } from './resolve-value';
+import { SerialQueue } from './serial-queue';
 import { STRATEGY_RULES } from './strategy';
 import type {
   CacheEvent,
@@ -36,18 +39,34 @@ export type SetDataOptions = Partial<QueryPolicy> & Pick<QueryOptions<unknown>, 
 
 /** Reads, writes and refetches cache entries by key. */
 export class QueryClient {
+  /** @internal */
+  readonly environment: CacheEnvironment;
+  /** @internal */
+  readonly defaults: Readonly<QueryPolicy>;
+  /** @internal */
+  readonly mutationQueue = new SerialQueue();
+
   readonly #cache: QueryCache;
   readonly #persistence: QueryPersistence;
-  readonly #defaults: Readonly<QueryPolicy>;
+  readonly #stopListening: readonly (() => void)[];
 
   constructor({ environment, defaults = {}, maxEntries, stores }: QueryClientConfig) {
-    this.#defaults = resolvePolicy(defaults, DEFAULT_POLICY);
+    this.environment = environment;
+    this.defaults = resolvePolicy(defaults, DEFAULT_POLICY);
     this.#persistence = new QueryPersistence(stores ?? (() => undefined));
     this.#cache = new QueryCache({
       environment,
       persistence: this.#persistence,
       maxEntries: maxEntries ?? DEFAULT_MAX_ENTRIES,
     });
+    this.#stopListening = [
+      environment.onVisible(() => {
+        for (const query of this.#cache.all()) query.refetchOn('refetchOnFocus');
+      }),
+      environment.onReconnect(() => {
+        for (const query of this.#cache.all()) query.refetchOn('refetchOnReconnect');
+      }),
+    ];
   }
 
   /**
@@ -74,6 +93,20 @@ export class QueryClient {
     }
   }
 
+  /** Like `fetch`, but only fills the cache. Never rejects. */
+  async prefetch<T, const K extends CacheKey = CacheKey>(
+    options: QueryOptions<T, K>,
+  ): Promise<void> {
+    await this.fetch(options).catch(() => undefined);
+  }
+
+  /** Like `prefetch`, for infinite queries. Loads the first page if nothing is cached. */
+  async prefetchInfinite<T, P, const K extends CacheKey = CacheKey>(
+    options: InfiniteQueryOptions<T, P, K>,
+  ): Promise<void> {
+    await this.prefetch(toQueryOptions(this, options as unknown as InfiniteQueryOptions<T, P>));
+  }
+
   /** The data in memory, or `undefined`. Not reactive, and never triggers a fetch. */
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- names the caller's type
   getData<T>(key: CacheKey): T | undefined {
@@ -92,10 +125,8 @@ export class QueryClient {
    * @param options Used if the entry does not exist yet.
    */
   setData<T>(key: CacheKey, updater: Updater<T>, options?: SetDataOptions): void {
-    const query = this.#cache.ensure(resolveOptions<T>({ ...options, key }, this.#defaults));
-    const isFunction = (value: Updater<T>): value is (previous: T | undefined) => T =>
-      typeof value === 'function';
-    query.setData(isFunction(updater) ? updater(query.peek().data) : updater);
+    const query = this.#cache.ensure(resolveOptions<T>({ ...options, key }, this.defaults));
+    query.setData(resolveValue(updater, query.peek().data));
   }
 
   /**
@@ -115,9 +146,7 @@ export class QueryClient {
     const queries = this.#cache.find(matches);
     for (const query of queries) query.invalidate();
     await Promise.all(
-      queries
-        .filter((query) => query.subscriberCount > 0 || query.isFetching)
-        .map((query) => refetch(query)),
+      queries.filter((query) => query.isActive || query.isFetching).map((query) => query.refetch()),
     );
   }
 
@@ -160,12 +189,13 @@ export class QueryClient {
 
   /** Cancels all fetches and timers. Persisted entries are kept. */
   destroy(): void {
+    for (const stop of this.#stopListening) stop();
     this.#cache.destroy();
   }
 
   /** @internal */
   resolve<T>(options: QueryOptions<T>): ResolvedOptions<T> {
-    return resolveOptions(options, this.#defaults);
+    return resolveOptions(options, this.defaults);
   }
 
   /** @internal */
@@ -179,10 +209,4 @@ export class QueryClient {
     if (query.subscriberCount > 0) query.reset();
     else this.#cache.remove(query);
   }
-}
-
-async function refetch(query: Query): Promise<void> {
-  const result = query.fetch({ supersede: true });
-  if (query.peek().fetchStatus === 'paused') return;
-  await result.catch(() => undefined);
 }

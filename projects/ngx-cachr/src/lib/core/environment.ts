@@ -10,6 +10,11 @@ export interface CacheEnvironment {
   /** Calls `listener` whenever the connection returns. Returns a function that stops it. */
   onReconnect(listener: () => void): () => void;
 
+  isVisible(): boolean;
+
+  /** Calls `listener` whenever the page becomes visible again. Returns a function that stops it. */
+  onVisible(listener: () => void): () => void;
+
   /** Marks the application as busy, so that server rendering waits. Returns a function that ends it. */
   trackPending(): () => void;
 

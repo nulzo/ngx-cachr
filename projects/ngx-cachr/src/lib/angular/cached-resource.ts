@@ -1,12 +1,14 @@
-import { computed, DestroyRef, effect, inject, untracked, type Signal } from '@angular/core';
+import { computed, inject, type Signal } from '@angular/core';
 import type { Updater } from '../core/query-client';
 import { QueryObserver } from '../core/query-observer';
-import type { CacheKey, QueryOptions } from '../core/types';
+import type { CacheKey, ObserverOptions } from '../core/types';
 import { CacheClient } from './cache-client';
+import { injectObserver, type MaybeReactive } from './inject-observer';
+import { toQueryResult } from './inject-query';
 
 /** Options for `cachedResource`. */
 export interface CachedResourceOptions<T, K extends CacheKey = CacheKey> extends Omit<
-  QueryOptions<T, K>,
+  ObserverOptions<T, K>,
   'staleTime'
 > {
   /** How long data counts as fresh, in milliseconds. Default: the configured `staleTime`. */
@@ -46,76 +48,53 @@ export interface CachedResource<T> {
 }
 
 /**
- * Loads data into the cache and exposes it as signals. Resources with the same key share their data
- * and their requests.
+ * The original API of ngx-cachr, kept to ease migration.
  *
- * Pass a function to make the resource reactive: it switches to another entry when the signals read
- * inside change the key. Must be called in an injection context.
- *
- * @example
- * settings = cachedResource({
- *   key: 'settings',
- *   loader: ({ abortSignal }) => fetch('/api/settings', { signal: abortSignal }).then((r) => r.json()),
- * });
+ * @deprecated Use `injectQuery`. `ttl` is called `staleTime` there, and `CacheClient` takes the place
+ * of `mutate` and `invalidate`.
  *
  * @example
- * userId = input.required<number>();
  * user = cachedResource(() => ({
  *   key: ['user', this.userId()],
  *   loader: ({ key: [, id] }) => this.api.getUser(id),
+ *   ttl: 60_000,
  * }));
  */
 export function cachedResource<T, const K extends CacheKey = CacheKey>(
-  options: CachedResourceOptions<T, K> | (() => CachedResourceOptions<T, K>),
+  options: MaybeReactive<CachedResourceOptions<T, K>>,
 ): CachedResource<T> {
   const client = inject(CacheClient);
-  const source = computed(() =>
-    toQueryOptions(typeof options === 'function' ? options() : options),
+  const observer = injectObserver(
+    typeof options === 'function' ? () => toObserverOptions(options()) : toObserverOptions(options),
+    (_client, source) => new QueryObserver(client, source),
   );
-  const observer = new QueryObserver<T>(client, source);
-  const sync = (): void => {
-    untracked(() => {
-      observer.sync();
-    });
+  // The effect may not have run yet, so make sure that changes apply to the current key.
+  const currentOptions = (): typeof observer.options => {
+    observer.sync();
+    return observer.options;
   };
 
-  if (typeof options === 'function') {
-    effect(() => {
-      source();
-      sync();
-    });
-  } else {
-    sync();
-  }
-  inject(DestroyRef).onDestroy(() => {
-    observer.destroy();
-  });
-
-  const { result } = observer;
+  const { data, error, state } = toQueryResult(observer);
   return {
-    data: computed(() => result().data),
-    error: computed(() => result().error),
+    data,
+    error,
     status: computed(() => {
-      const { status, fetchStatus, dataUpdatedAt } = result();
+      const { status, fetchStatus, dataUpdatedAt } = state();
       if (fetchStatus !== 'idle') return dataUpdatedAt === undefined ? 'loading' : 'revalidating';
       return status === 'pending' ? 'idle' : status;
     }),
     mutate: (updater) => {
-      // The effect may not have run yet, so make sure this applies to the current key.
-      sync();
-      client.setData(observer.options.key, updater, observer.options);
+      const current = currentOptions();
+      client.setData(current.key, updater, current);
     },
-    invalidate: () => {
-      sync();
-      return client.invalidate({ key: observer.options.key, exact: true });
-    },
+    invalidate: () => client.invalidate({ key: currentOptions().key, exact: true }),
   };
 }
 
-function toQueryOptions<T, K extends CacheKey>({
+function toObserverOptions<T, K extends CacheKey>({
   ttl,
   ...options
-}: CachedResourceOptions<T, K>): QueryOptions<T> {
+}: CachedResourceOptions<T, K>): ObserverOptions<T> {
   // The query calls the loader with the key given here, so its more specific type is right.
-  return { ...options, staleTime: ttl } as unknown as QueryOptions<T>;
+  return { ...options, staleTime: ttl } as unknown as ObserverOptions<T>;
 }

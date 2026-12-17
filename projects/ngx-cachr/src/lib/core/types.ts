@@ -24,6 +24,9 @@ export type StorageKind = 'memory' | 'local' | 'session';
  */
 export type NetworkMode = 'online' | 'offlineFirst' | 'always';
 
+/** When to refetch: never, only if the data is stale (`true`), or always. */
+export type RefetchCondition = boolean | 'always';
+
 /** Passed to every loader. */
 export interface LoaderContext<K extends CacheKey = CacheKey> {
   /** The key being loaded. Prefer it over reading signals, which may have changed by now. */
@@ -64,6 +67,12 @@ export interface QueryPolicy {
   /** What to do without a network connection. Default: `online`. */
   networkMode: NetworkMode;
 
+  /** Refetch when the page becomes visible again. Default: `true`. */
+  refetchOnFocus: RefetchCondition;
+
+  /** Refetch when the network connection returns. Default: `true`. */
+  refetchOnReconnect: RefetchCondition;
+
   /** Where to keep the data. Default: `memory`. Do not persist secrets. */
   storage: StorageKind;
 
@@ -81,6 +90,27 @@ export interface QueryOptions<T, K extends CacheKey = CacheKey> extends Partial<
   tags?: readonly string[];
 }
 
+/** Describes a query and how one consumer follows it. Other consumers of the key are not affected. */
+export interface ObserverOptions<T, K extends CacheKey = CacheKey> extends QueryOptions<T, K> {
+  /** Set to `false` to fetch only when `refetch` is called. Cached data is still shown. Default: `true`. */
+  enabled?: boolean;
+
+  /**
+   * Shown until there is data, without being cached. A function receives what was shown before: use
+   * `(previous) => previous` to keep showing the last page while the next one loads.
+   */
+  placeholder?: NoInfer<T> | ((previous: NoInfer<T> | undefined) => NoInfer<T> | undefined);
+
+  /**
+   * Refetch every so many milliseconds. A function can decide by the current state, for example to
+   * stop when a job is done. Default: `false`.
+   */
+  refetchInterval?: number | false | ((state: ObserverState<NoInfer<T>>) => number | false);
+
+  /** Continue `refetchInterval` while the page is hidden. Default: `false`. */
+  refetchInBackground?: boolean;
+}
+
 /** The state of a cache entry. `status` describes the data, `fetchStatus` describes the request. */
 export interface QueryState<T = unknown> {
   /** `pending` until there is data or an error. */
@@ -91,7 +121,7 @@ export interface QueryState<T = unknown> {
   readonly data: T | undefined;
   /** When `data` was written, or `undefined` if there is none yet. */
   readonly dataUpdatedAt: number | undefined;
-  /** How often `data` was written. */
+  /** How often `data` was written or reset. */
   readonly dataUpdateCount: number;
   /** The last error, or `null`. Cleared by the next success. */
   readonly error: unknown;
@@ -101,6 +131,12 @@ export interface QueryState<T = unknown> {
   readonly failureReason: unknown;
   /** Whether the data was marked stale explicitly. */
   readonly isInvalidated: boolean;
+}
+
+/** The state of a cache entry, as shown to one consumer. */
+export interface ObserverState<T = unknown> extends QueryState<T> {
+  /** Whether `data` is the placeholder. */
+  readonly isPlaceholder: boolean;
 }
 
 /** Selects cache entries. Conditions are combined; an empty filter selects everything. */

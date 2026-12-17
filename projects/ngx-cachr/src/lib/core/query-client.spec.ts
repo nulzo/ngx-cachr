@@ -467,4 +467,19 @@ describe('QueryClient', () => {
     client.setData('k', 3);
     expect(events).toEqual(['added', 'fetch', 'success', 'invalidate', 'set', 'removed']);
   });
+
+  it('stops listening to the environment when destroyed', () => {
+    const { client, environment } = createTestClient();
+    expect(environment.listenerCount).toBeGreaterThan(0);
+    client.destroy();
+    expect(environment.listenerCount).toBe(0);
+  });
+
+  it('prefetch fills the cache and swallows errors', async () => {
+    const { client } = createTestClient();
+    await client.prefetch({ key: 'a', loader: () => 1 });
+    await client.prefetch({ key: 'b', loader: () => Promise.reject(new Error('x')) });
+    expect(client.getData('a')).toBe(1);
+    expect(client.getState('b')?.status).toBe('error');
+  });
 });

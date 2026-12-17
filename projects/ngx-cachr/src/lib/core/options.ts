@@ -10,6 +10,8 @@ export const DEFAULT_POLICY: Readonly<QueryPolicy> = {
   retry: 3,
   retryDelay: (failureCount) => Math.min(1000 * 2 ** failureCount, 30_000),
   networkMode: 'online',
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
   storage: 'memory',
   structuralSharing: true,
 };
@@ -31,6 +33,8 @@ export function resolvePolicy(
     retry: policy.retry ?? defaults.retry,
     retryDelay: policy.retryDelay ?? defaults.retryDelay,
     networkMode: policy.networkMode ?? defaults.networkMode,
+    refetchOnFocus: policy.refetchOnFocus ?? defaults.refetchOnFocus,
+    refetchOnReconnect: policy.refetchOnReconnect ?? defaults.refetchOnReconnect,
     storage: policy.storage ?? defaults.storage,
     structuralSharing: policy.structuralSharing ?? defaults.structuralSharing,
   };

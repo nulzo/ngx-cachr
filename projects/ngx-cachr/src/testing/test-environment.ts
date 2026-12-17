@@ -8,7 +8,9 @@ export class TestEnvironment implements CacheEnvironment {
   readonly errors: unknown[] = [];
 
   #online = true;
+  #visible = true;
   readonly #reconnectListeners = new Set<() => void>();
+  readonly #visibleListeners = new Set<() => void>();
 
   now(): number {
     return Date.now();
@@ -30,6 +32,19 @@ export class TestEnvironment implements CacheEnvironment {
     return () => this.#reconnectListeners.delete(listener);
   }
 
+  get listenerCount(): number {
+    return this.#reconnectListeners.size + this.#visibleListeners.size;
+  }
+
+  isVisible(): boolean {
+    return this.#visible;
+  }
+
+  onVisible(listener: () => void): () => void {
+    this.#visibleListeners.add(listener);
+    return () => this.#visibleListeners.delete(listener);
+  }
+
   trackPending(): () => void {
     this.pending++;
     return () => {
@@ -48,6 +63,15 @@ export class TestEnvironment implements CacheEnvironment {
   goOnline(): void {
     this.#online = true;
     for (const listener of [...this.#reconnectListeners]) listener();
+  }
+
+  hide(): void {
+    this.#visible = false;
+  }
+
+  show(): void {
+    this.#visible = true;
+    for (const listener of [...this.#visibleListeners]) listener();
   }
 }
 

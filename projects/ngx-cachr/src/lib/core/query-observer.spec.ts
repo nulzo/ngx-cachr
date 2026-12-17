@@ -1,14 +1,20 @@
-import { after, createTestClient, flush } from '../../testing/test-environment';
+import {
+  after,
+  createTestClient,
+  flush,
+  type TestEnvironment,
+} from '../../testing/test-environment';
 import type { QueryClient } from './query-client';
 import { QueryObserver } from './query-observer';
-import type { QueryOptions } from './types';
+import type { ObserverOptions } from './types';
 
 describe('QueryObserver', () => {
   let client: QueryClient;
+  let environment: TestEnvironment;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    ({ client } = createTestClient());
+    ({ client, environment } = createTestClient());
   });
 
   afterEach(() => {
@@ -16,7 +22,7 @@ describe('QueryObserver', () => {
     vi.useRealTimers();
   });
 
-  const observe = <T>(source: () => QueryOptions<T>): QueryObserver<T> => {
+  const observe = <T>(source: () => ObserverOptions<T>): QueryObserver<T> => {
     const observer = new QueryObserver<T>(client, source);
     observer.sync();
     return observer;
@@ -34,7 +40,7 @@ describe('QueryObserver', () => {
     const second = observe(() => ({ key: 'k', loader }));
     await flush();
     expect(loader).toHaveBeenCalledTimes(1);
-    expect(first.result()).toBe(second.result());
+    expect(first.result()).toEqual(second.result());
   });
 
   it('never shows one key’s data under another key', async () => {
@@ -170,6 +176,158 @@ describe('QueryObserver', () => {
       expect(observer.result()).toMatchObject({ data: undefined, status: 'pending' });
       await flush();
       expect(observer.result()).toMatchObject({ data: 'cached', status: 'error' });
+    });
+  });
+
+  it('does not fetch again when only other options change', async () => {
+    const loader = vi.fn(() => 1);
+    const observer = observe(() => ({ key: 'k', loader, staleTime: 0 }));
+    await flush();
+    observer.sync();
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  describe('enabled', () => {
+    it('waits until it is enabled', async () => {
+      let enabled = false;
+      const events: string[] = [];
+      client.subscribe(({ type }) => events.push(type));
+      const observer = observe(() => ({ key: 'k', loader: () => 1, enabled }));
+      environment.show();
+      await client.invalidate();
+      expect(events).not.toContain('fetch');
+      expect(observer.result()).toMatchObject({ status: 'pending', fetchStatus: 'idle' });
+
+      enabled = true;
+      observer.sync();
+      await flush();
+      expect(observer.result().data).toBe(1);
+    });
+
+    it('does not poll on behalf of others while disabled', () => {
+      const observer = observe(() => ({
+        key: 'k',
+        loader: () => 1,
+        enabled: false,
+        refetchInterval: 100,
+      }));
+      expect(observer.refetchInterval()).toBe(false);
+    });
+
+    it('shows cached data while disabled', () => {
+      client.setData('k', 1);
+      const observer = observe(() => ({ key: 'k', loader: () => 2, enabled: false }));
+      expect(observer.result().data).toBe(1);
+    });
+
+    it('can still be refetched by hand', async () => {
+      const observer = observe(() => ({ key: 'k', loader: () => 1, enabled: false }));
+      await observer.refetch();
+      expect(observer.result().data).toBe(1);
+    });
+
+    it('does not fetch again when enabled while the data is fresh', async () => {
+      let enabled = true;
+      const loader = vi.fn(() => 1);
+      const observer = observe(() => ({ key: 'k', loader, enabled }));
+      await flush();
+      enabled = false;
+      observer.sync();
+      enabled = true;
+      observer.sync();
+      expect(loader).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('placeholder', () => {
+    const load = (key: number, value: string) => ({ key, loader: () => after(10, value) });
+
+    it('is shown until the data arrives, and never cached', async () => {
+      const observer = observe(() => ({ ...load(1, 'real'), placeholder: 'fake' }));
+      expect(observer.result()).toMatchObject({
+        status: 'success',
+        data: 'fake',
+        isPlaceholder: true,
+        fetchStatus: 'fetching',
+      });
+      expect(client.getData(1)).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(observer.result()).toMatchObject({ data: 'real', isPlaceholder: false });
+    });
+
+    it('can keep the previous key’s data, also across several quick switches', async () => {
+      let id = 1;
+      const observer = observe(() => ({
+        ...load(id, `page ${id}`),
+        placeholder: (previous: string | undefined) => previous,
+      }));
+      await vi.advanceTimersByTimeAsync(10);
+      for (id of [2, 3]) {
+        observer.sync();
+        expect(observer.result()).toMatchObject({ data: 'page 1', isPlaceholder: true });
+      }
+      await vi.advanceTimersByTimeAsync(10);
+      expect(observer.result()).toMatchObject({ data: 'page 3', isPlaceholder: false });
+    });
+
+    it('gives way to an error', async () => {
+      const observer = observe<string>(() => ({
+        key: 'k',
+        loader: () => Promise.reject(new Error('x')),
+        placeholder: 'fake',
+      }));
+      await flush();
+      expect(observer.result()).toMatchObject({ status: 'error', data: undefined });
+    });
+
+    it('is gone after the cache is cleared, so a logout leaves nothing behind', async () => {
+      let id = 1;
+      const observer = observe(() => ({
+        ...load(id, 'secret'),
+        placeholder: (previous: string | undefined) => previous,
+      }));
+      await vi.advanceTimersByTimeAsync(10);
+      id = 2;
+      observer.sync();
+      client.clear();
+      expect(observer.result().data).toBeUndefined();
+    });
+  });
+
+  describe('refetching on focus and reconnect', () => {
+    const triggers = {
+      refetchOnFocus: () => {
+        environment.hide();
+        environment.show();
+      },
+      refetchOnReconnect: () => {
+        environment.goOffline();
+        environment.goOnline();
+      },
+    };
+
+    describe.each(['refetchOnFocus', 'refetchOnReconnect'] as const)('%s', (option) => {
+      it.each([
+        { value: true, staleTime: 0, calls: 2 },
+        { value: true, staleTime: 1000, calls: 1 },
+        { value: 'always', staleTime: 1000, calls: 2 },
+        { value: false, staleTime: 0, calls: 1 },
+      ] as const)('$value with staleTime $staleTime', async ({ value, staleTime, calls }) => {
+        const loader = vi.fn(() => 1);
+        observe(() => ({ key: 'k', loader, staleTime, [option]: value }));
+        await flush();
+        triggers[option]();
+        await flush();
+        expect(loader).toHaveBeenCalledTimes(calls);
+      });
+    });
+
+    it('ignores entries that nobody uses', async () => {
+      const loader = vi.fn(() => 1);
+      await client.fetch({ key: 'k', loader, staleTime: 0 });
+      triggers.refetchOnFocus();
+      await flush();
+      expect(loader).toHaveBeenCalledTimes(1);
     });
   });
 });

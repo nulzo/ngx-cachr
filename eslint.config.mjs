@@ -57,4 +57,9 @@ export default tseslint.config(
       '@typescript-eslint/no-empty-function': 'off',
     },
   },
+  {
+    // cachedResource is deprecated for users, but still exported and tested.
+    files: ['**/public-api.ts', '**/cached-resource.spec.ts'],
+    rules: { '@typescript-eslint/no-deprecated': 'off' },
+  },
 );

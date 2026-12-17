@@ -5,7 +5,14 @@ import { CancelledError } from './errors';
 import type { ResolvedOptions } from './options';
 import { runWithRetry } from './retry';
 import { shareStructure } from './structural-sharing';
-import type { CacheKey, EntryIdentity, LoaderContext, QueryState, QueryTransition } from './types';
+import type {
+  CacheKey,
+  EntryIdentity,
+  Loader,
+  LoaderContext,
+  QueryState,
+  QueryTransition,
+} from './types';
 
 /** The longest delay a timer supports. Longer ones would fire immediately. */
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
@@ -23,13 +30,15 @@ export interface QueryHost {
 /** Something that displays a query, and can refetch it. */
 export interface QuerySubscriber<T = unknown> {
   readonly options: ResolvedOptions<T>;
-  /** `false` if the subscriber is about to leave, in which case its loader must not be used. */
-  isCurrent(): boolean;
+  /** `false` if the subscriber is disabled or about to leave. Its loader must not be used then. */
+  canFetch(): boolean;
 }
 
 export interface FetchOptions<T> {
   /** Use these options instead of those of a subscriber. The fetch then outlives all subscribers. */
   options?: ResolvedOptions<T>;
+  /** Use this loader, for this fetch only. */
+  loader?: Loader<T>;
   /** Replace a running fetch instead of joining it. */
   supersede?: boolean;
 }
@@ -42,6 +51,7 @@ interface ActiveFetch<T> {
   readonly before: Pick<QueryState<T>, 'status' | 'error'>;
   /** Options given by an imperative caller, who waits for the result. */
   options: ResolvedOptions<T> | undefined;
+  readonly loader: Loader<T> | undefined;
   usesAbortSignal: boolean;
 }
 
@@ -99,6 +109,11 @@ export class Query<T = unknown> implements EntryIdentity {
     return this.#subscribers.size;
   }
 
+  /** Whether a subscriber wants the data to be up to date. */
+  get isActive(): boolean {
+    return this.#activeOptions() !== undefined;
+  }
+
   get isFetching(): boolean {
     return this.#fetch !== undefined;
   }
@@ -144,7 +159,7 @@ export class Query<T = unknown> implements EntryIdentity {
    * Loads the data, or joins the fetch that is already running. Callers share one promise, which also
    * survives the fetch being superseded.
    */
-  fetch({ options, supersede = false }: FetchOptions<T> = {}): Promise<T> {
+  fetch({ options, loader, supersede = false }: FetchOptions<T> = {}): Promise<T> {
     if (options) this.setOptions(options);
 
     const previous = this.#fetch;
@@ -159,6 +174,7 @@ export class Query<T = unknown> implements EntryIdentity {
       controller: new AbortController(),
       before: previous?.before ?? { status, error },
       options: options ?? previous?.options,
+      loader,
       usesAbortSignal: false,
     };
     this.#fetch = current;
@@ -173,6 +189,25 @@ export class Query<T = unknown> implements EntryIdentity {
     });
     this.#run(current);
     return current.result.promise;
+  }
+
+  /** Fetches anew. Resolves when that is done, or has to wait for the network. Never rejects. */
+  async refetch(request?: Omit<FetchOptions<T>, 'supersede'>): Promise<void> {
+    const result = this.fetch({ ...request, supersede: true });
+    if (this.peek().fetchStatus === 'paused') return;
+    await result.catch(() => undefined);
+  }
+
+  /** Refetches if a subscriber wants that on this occasion. */
+  refetchOn(occasion: 'refetchOnFocus' | 'refetchOnReconnect'): void {
+    for (const subscriber of this.#subscribers) {
+      const { [occasion]: condition, staleTime } = subscriber.options;
+      const isWanted = condition === 'always' || (condition && this.isStale(staleTime));
+      if (isWanted && subscriber.canFetch()) {
+        void this.fetch();
+        return;
+      }
+    }
   }
 
   /**
@@ -217,6 +252,7 @@ export class Query<T = unknown> implements EntryIdentity {
       fetchStatus: 'idle',
       data: undefined,
       dataUpdatedAt: undefined,
+      dataUpdateCount: this.peek().dataUpdateCount + 1,
       error: null,
       failureCount: 0,
       failureReason: null,
@@ -275,7 +311,7 @@ export class Query<T = unknown> implements EntryIdentity {
   }
 
   #load(current: ActiveFetch<T>): T | Promise<T> {
-    const loader = (current.options ?? this.#currentSubscriberOptions())?.loader;
+    const loader = current.loader ?? (current.options ?? this.#activeOptions())?.loader;
     if (!loader) throw new CancelledError();
 
     const { controller } = current;
@@ -289,9 +325,9 @@ export class Query<T = unknown> implements EntryIdentity {
     return untracked(() => loader(context));
   }
 
-  #currentSubscriberOptions(): ResolvedOptions<T> | undefined {
+  #activeOptions(): ResolvedOptions<T> | undefined {
     for (const subscriber of this.#subscribers) {
-      if (subscriber.isCurrent()) return subscriber.options;
+      if (subscriber.canFetch()) return subscriber.options;
     }
     return undefined;
   }
