@@ -1,103 +1,108 @@
-For larger applications, it's recommended to encapsulate your API logic in services. Here's how to build a robust, reusable data layer similar to TanStack Query but for Angular.
+# Queries in services
 
-### Step 1: Create a Base HTTP Service
+In a larger application, describe each query once, in a service. Components, route resolvers and mutations then agree on its key, its loader and its options.
 
-Create a reusable wrapper for your API calls.
+## 1. Describe the queries
+
+`queryOptions` returns what you give it. Its purpose is to preserve the exact types.
 
 ```typescript
-import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+// product-queries.ts
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { queryOptions } from 'ngx-cachr';
 import { firstValueFrom } from 'rxjs';
 
-@Injectable({ providedIn: 'root' })
-export class ApiService {
-  private http = inject(HttpClient);
-  private baseUrl = 'https://api.example.com';
-
-  async get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
-    const httpParams = new HttpParams({ fromObject: params });
-    return firstValueFrom(this.http.get<T>(`${this.baseUrl}${endpoint}`, { params: httpParams }));
-  }
-  
-  // ... post, put, delete methods
+export interface Product {
+  id: string;
+  name: string;
 }
-```
-
-### Step 2: Create Feature Services (Query Factories)
-
-Instead of calling `cachedResource` in components directly with inline loaders, expose them as methods in a domain service. This keeps your components clean and logic reusable.
-
-```typescript
-import { Injectable, inject } from '@angular/core';
-import { cachedResource } from 'ngx-cachr';
-import { ApiService } from '../../core/api.service';
-import { Product } from './product.model';
 
 @Injectable({ providedIn: 'root' })
-export class ProductService {
-  private api = inject(ApiService);
+export class ProductQueries {
+  private readonly http = inject(HttpClient);
 
-  /**
-   * Fetches a list of products.
-   * Key: ['products', category]
-   */
-  getProducts(category: () => string | null) {
-    return cachedResource(() => ({
-      key: ['products', category()],
-      // Only fetch if category is present
-      loader: async ({ key: [, cat] }) => {
-        if (!cat) return [];
-        return this.api.get<Product[]>('/products', { category: cat });
-      },
-      ttl: 5 * 60 * 1000, // 5 minutes
-      strategy: 'swr'
-    }));
+  list(category: string) {
+    return queryOptions({
+      key: ['products', 'list', category],
+      loader: () =>
+        firstValueFrom(this.http.get<Product[]>('/api/products', { params: { category } })),
+    });
   }
 
-  /**
-   * Fetches a single product details.
-   * Key: ['product', id]
-   */
-  getProduct(id: () => string) {
-    return cachedResource(() => ({
-      key: ['product', id()],
-      loader: ({ key: [, productId] }) => this.api.get<Product>(`/products/${productId}`),
-      strategy: 'cache-first' // never show stale data
-    }));
+  detail(id: string | undefined) {
+    return queryOptions({
+      key: ['products', 'detail', id],
+      loader: () => firstValueFrom(this.http.get<Product>(`/api/products/${id}`)),
+      enabled: id !== undefined, // Nothing to load until there is an id
+      staleTime: 60_000,
+    });
   }
 }
 ```
 
-### Step 3: Consume in Components
+Both keys start with `'products'`, so `client.invalidate(['products'])` covers every list and every detail.
 
-Your components now become purely reactive views.
+## 2. Use them in components
 
 ```typescript
+// product-list.ts
 import { Component, inject, signal } from '@angular/core';
-import { ProductService } from './product.service';
+import { CacheClient, injectQuery } from 'ngx-cachr';
+import { ProductQueries } from './product-queries';
 
 @Component({
+  selector: 'app-product-list',
   template: `
-    <select #cat (change)="category.set(cat.value)">
-      <option value="electronics">Electronics</option>
+    <select #category (change)="selected.set(category.value)">
       <option value="books">Books</option>
+      <option value="games">Games</option>
     </select>
 
-    @if (products.status() === 'loading') {
-      <skeleton-loader />
+    @if (products.isPending()) {
+      <p>Loading...</p>
     }
-    
     @for (product of products.data(); track product.id) {
-      <product-card [product]="product" />
+      <a [href]="'/products/' + product.id" (mouseenter)="prefetch(product.id)">
+        {{ product.name }}
+      </a>
     }
-  `
+  `,
 })
-export class ProductListComponent {
-  private productService = inject(ProductService);
-  
-  category = signal('electronics');
-  
-  // This signal is now fully managed, cached, and reactive!
-  products = this.productService.getProducts(this.category);
+export class ProductList {
+  private readonly client = inject(CacheClient);
+  private readonly queries = inject(ProductQueries);
+
+  protected readonly selected = signal('books');
+  protected readonly products = injectQuery(() => this.queries.list(this.selected()));
+
+  /** Loads the details before the user clicks. */
+  protected prefetch(id: string): void {
+    void this.client.prefetch(this.queries.detail(id));
+  }
 }
 ```
+
+## 3. Derive what you need
+
+Queries expose signals, so use `computed` to transform or combine their data:
+
+```typescript
+// product-count.ts
+import { Component, computed, inject } from '@angular/core';
+import { injectQuery } from 'ngx-cachr';
+import { ProductQueries } from './product-queries';
+
+@Component({
+  selector: 'app-product-count',
+  template: `{{ count() }} books`,
+})
+export class ProductCount {
+  private readonly queries = inject(ProductQueries);
+  private readonly books = injectQuery(this.queries.list('books'));
+
+  protected readonly count = computed(() => this.books.data()?.length ?? 0);
+}
+```
+
+This component and the list above share one request and one copy of the data.

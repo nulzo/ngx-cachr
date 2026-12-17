@@ -1,6 +1,6 @@
-# Hello World Example
+# Hello World
 
-This tutorial demonstrates the simplest possible usage of `ngx-cachr` to fetch and display a "Hello World" message from an API.
+This tutorial loads a greeting, caches it, and keeps it across page reloads.
 
 ## 1. Setup
 
@@ -12,77 +12,49 @@ import { ApplicationConfig } from '@angular/core';
 import { provideNgxCachr } from 'ngx-cachr';
 
 export const appConfig: ApplicationConfig = {
-  providers: [
-    provideNgxCachr({
-      debug: true // Enable logs to see caching in action
-    })
-  ]
+  providers: [provideNgxCachr({ debug: true })],
 };
 ```
 
-## 2. The Component
-
-We'll create a standalone component that fetches a greeting.
+## 2. The component
 
 ```typescript
-import { Component } from '@angular/core';
+// hello-world.ts
 import { DatePipe } from '@angular/common';
-import { cachedResource } from 'ngx-cachr';
+import { Component } from '@angular/core';
+import { injectQuery } from 'ngx-cachr';
 
 @Component({
   selector: 'app-hello-world',
   imports: [DatePipe],
   template: `
-    <h1>Hello World Demo</h1>
-
-    @if (greeting.status() === 'loading') {
-      <p>Loading greeting...</p>
-    } 
-    
-    @if (greeting.error()) {
-      <p style="color: red">Failed to load: {{ greeting.error() }}</p>
-    }
-
-    @if (greeting.data()) {
-      <div class="card">
-        <h2>{{ greeting.data()?.message }}</h2>
-        <p>Generated at: {{ greeting.data()?.timestamp | date:'medium' }}</p>
-      </div>
-      
-      <button (click)="greeting.invalidate()">Refresh (Invalidate Cache)</button>
+    @if (greeting.data(); as data) {
+      <h1>{{ data.message }}</h1>
+      <p>Generated at {{ data.timestamp | date: 'medium' }}</p>
+      <button (click)="greeting.refetch()" [disabled]="greeting.isFetching()">Refresh</button>
+    } @else if (greeting.error()) {
+      <p>Could not load the greeting.</p>
+    } @else {
+      <p>Loading...</p>
     }
   `,
-  styles: [`
-    .card {
-      border: 1px solid #ccc;
-      padding: 1rem;
-      border-radius: 4px;
-      margin-bottom: 1rem;
-    }
-  `]
 })
-export class HelloWorldComponent {
-  // Define the resource
-  greeting = cachedResource({
-    key: 'greeting', // Unique key for this data
+export class HelloWorld {
+  protected readonly greeting = injectQuery({
+    key: 'greeting',
     loader: async () => {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Return mock data
-      return {
-        message: 'Hello from the server!',
-        timestamp: Date.now()
-      };
+      // Stands in for a slow server
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return { message: 'Hello from the server!', timestamp: Date.now() };
     },
-    ttl: 60 * 1000, // Fresh for 1 minute
-    storage: 'local' // Survive a page reload
+    staleTime: 60_000, // Fresh for one minute
+    storage: 'local', // Survives a page reload
   });
 }
 ```
 
-## 3. What to Expect
+## 3. What to expect
 
-1.  **First Load**: You will see "Loading greeting..." for 1 second. Then the card appears.
-2.  **Refresh Page**: If you refresh the browser within 1 minute, the data will appear **instantly** because it is restored from `localStorage`.
-3.  **Invalidate**: Clicking "Refresh" fetches the greeting again. The old one stays visible until the new one arrives.
+1. **First load**: "Loading..." for one second, then the greeting.
+2. **Reload within a minute**: the greeting is there immediately, restored from `localStorage`.
+3. **Refresh**: a new greeting is loaded. The old one stays visible until it arrives.

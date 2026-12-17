@@ -25,10 +25,20 @@ Behaviour that changed without a new name:
 - Failed loads are retried 3 times before `error` is set. Use `retry: false` for the old behaviour.
 - `invalidate()` keeps showing the old data while it refetches, with status `revalidating` instead of `loading`.
 - After a key change, `data` is `undefined` until the new key has data.
+- Stale data in use is refetched when the page becomes visible or the connection returns. Use `refetchOnFocus: false` and `refetchOnReconnect: false` for the old behaviour.
 - Data persisted by 0.x is deleted when the storage is first opened.
+
+### Deprecated
+
+- `cachedResource` still works, but `injectQuery` replaces it. `ttl` is called `staleTime` there. Instead of `mutate` and `invalidate`, use `setData` and `invalidate` of `CacheClient`.
 
 ### Added
 
+- `injectQuery`, with `enabled`, `placeholder` and everything `cachedResource` can do.
+- `injectMutation`, with callbacks for optimistic updates, retries, and scopes to run mutations in order.
+- `injectInfiniteQuery`, for lists that load page by page.
+- `queryOptions`, to describe a query once and share it.
+- Refetching when the page becomes visible, when the connection returns, and on a timer.
 - `CacheClient`, to fetch, read, write, invalidate, cancel, remove and clear entries from anywhere.
 - Cancellation through `abortSignal`, retries with backoff, offline pausing and garbage collection.
 - Invalidation by key prefix and by tag.

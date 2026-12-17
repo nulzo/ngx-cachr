@@ -1,100 +1,99 @@
-# Pagination & Infinite Scroll
+# Pagination and infinite scroll
 
-This tutorial shows how to implement a paginated list using reactive parameters with `cachedResource`.
+There are two ways to show a long list: one page at a time, or one growing list.
 
-## The Service Layer
+## One page at a time
 
-It is best practice to wrap your data fetching logic in a service.
+Put the page number in the key. Each page then has its own cache entry, and going back is instant.
 
 ```typescript
-// post.service.ts
-import { Injectable } from '@angular/core';
-import { cachedResource } from 'ngx-cachr';
+// post-pages.ts
+import { Component, signal } from '@angular/core';
+import { injectQuery } from 'ngx-cachr';
 
 interface Post {
   id: number;
   title: string;
 }
 
-@Injectable({ providedIn: 'root' })
-export class PostService {
-  
-  getPosts(page: () => number) {
-    return cachedResource(() => ({
-      // The key includes the page number, creating a unique cache entry per page
-      key: ['posts', page()], 
-      // Take the page from the key: the signal may have changed by the time this runs again
-      loader: async ({ key: [, p], abortSignal }) => {
-        const response = await fetch(
-          `https://jsonplaceholder.typicode.com/posts?_page=${p}&_limit=5`,
-          { signal: abortSignal },
-        );
-        return await response.json() as Post[];
-      },
-      ttl: 5 * 60 * 1000 // 5 minutes per page
-    }));
-  }
-}
-```
-
-## The Component
-
-We use a `signal` to track the current page. Since `cachedResource` is reactive, updating the page signal automatically triggers a fetch for the new data.
-
-```typescript
-// post-list.component.ts
-import { Component, inject, signal } from '@angular/core';
-import { PostService } from './post.service';
-
 @Component({
-  selector: 'app-post-list',
+  selector: 'app-post-pages',
   template: `
-    <h2>Paginated Posts</h2>
-
-    <div class="controls">
-      <button (click)="prev()" [disabled]="page() === 1">Previous</button>
-      <span>Page {{ page() }}</span>
-      <button (click)="next()">Next</button>
-    </div>
-
-    <div class="status-bar">
-      @if (posts.status() === 'loading') {
-        <span class="loader">Loading...</span>
-      } @else if (posts.status() === 'revalidating') {
-        <span class="revalidating">Updating...</span>
-      }
-    </div>
-
-    <ul class="list">
+    <ul [style.opacity]="posts.isPlaceholder() ? 0.5 : 1">
       @for (post of posts.data(); track post.id) {
-        <li>
-          <strong>{{ post.id }}</strong>: {{ post.title }}
-        </li>
+        <li>{{ post.title }}</li>
       }
     </ul>
-  `
+
+    <button (click)="page.set(page() - 1)" [disabled]="page() === 1">Previous</button>
+    <button (click)="page.set(page() + 1)" [disabled]="posts.isPlaceholder()">Next</button>
+  `,
 })
-export class PostListComponent {
-  postService = inject(PostService);
-  
-  // Reactive state for pagination
-  page = signal(1);
+export class PostPages {
+  protected readonly page = signal(1);
 
-  // Automatically updates when page() changes
-  posts = this.postService.getPosts(this.page);
-
-  next() {
-    this.page.update(p => p + 1);
-  }
-
-  prev() {
-    this.page.update(p => Math.max(1, p - 1));
-  }
+  protected readonly posts = injectQuery(() => ({
+    key: ['posts', this.page()],
+    loader: async ({ key: [, page], abortSignal }): Promise<Post[]> => {
+      const url = `https://jsonplaceholder.typicode.com/posts?_page=${page}&_limit=5`;
+      const response = await fetch(url, { signal: abortSignal });
+      return response.json();
+    },
+    // Keep showing the last page while the next one loads
+    placeholder: (previous) => previous,
+  }));
 }
 ```
 
-## Caching Behavior
+The loader takes the page from `key` and not from the signal, which may have changed by the time of a retry. It passes on `abortSignal`, so clicking through pages quickly cancels the requests in between.
 
-1.  **Navigation**: Click "Next" to go to Page 2. The data loads.
-2.  **Back**: Click "Previous" to go back to Page 1. The data loads **instantly** because `['posts', 1]` is still in the cache.
-3.  **Stale-While-Revalidate**: If the cache is stale (older than TTL), the cached posts show immediately, while a background fetch updates them. You might see the "Updating..." indicator briefly.
+## One growing list
+
+`injectInfiniteQuery` collects the pages in one cache entry. `getNextPageParam` tells it how to get from one page to the next, and returns `undefined` at the end:
+
+```typescript
+// post-feed.ts
+import { Component, computed } from '@angular/core';
+import { injectInfiniteQuery } from 'ngx-cachr';
+
+interface Post {
+  id: number;
+  title: string;
+}
+
+const PAGE_SIZE = 5;
+
+@Component({
+  selector: 'app-post-feed',
+  template: `
+    <ul>
+      @for (post of items(); track post.id) {
+        <li>{{ post.title }}</li>
+      }
+    </ul>
+
+    @if (posts.hasNextPage()) {
+      <button (click)="posts.fetchNextPage()" [disabled]="posts.isFetchingNextPage()">
+        {{ posts.isFetchingNextPage() ? 'Loading...' : 'Show more' }}
+      </button>
+    }
+  `,
+})
+export class PostFeed {
+  protected readonly posts = injectInfiniteQuery({
+    key: 'post-feed',
+    loader: async ({ pageParam, abortSignal }): Promise<Post[]> => {
+      const url = `https://jsonplaceholder.typicode.com/posts?_page=${pageParam}&_limit=${PAGE_SIZE}`;
+      const response = await fetch(url, { signal: abortSignal });
+      return response.json();
+    },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.length === PAGE_SIZE ? lastPageParam + 1 : undefined,
+  });
+
+  protected readonly items = computed(() => this.posts.data()?.pages.flat() ?? []);
+}
+```
+
+When the list is refetched, all of its pages are, one after another. For very long lists, set `maxPages` to limit how many are kept. To let the user scroll back to pages that were dropped, add `getPreviousPageParam` and call `fetchPreviousPage`.

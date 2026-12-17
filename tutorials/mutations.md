@@ -1,94 +1,112 @@
-# Mutations & Optimistic Updates
+# Mutations and optimistic updates
 
-This tutorial demonstrates how to handle data mutations (creating/updating) and keeping the UI in sync using `mutate`.
+A query reads data, a mutation changes it. This tutorial renames a user, first the simple way and then optimistically.
 
-## Scenario
-
-We have a user profile form. When we save, we want to update the UI immediately (optimistic update) or after the API confirms success.
-
-## The Component
+## Change, then refetch
 
 ```typescript
-import { Component, effect } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { cachedResource } from 'ngx-cachr';
+// user-name.ts
+import { Component, inject } from '@angular/core';
+import { CacheClient, injectMutation, injectQuery } from 'ngx-cachr';
+import { UserApi } from './user-api';
 
 @Component({
-  selector: 'app-user-profile',
-  imports: [FormsModule],
+  selector: 'app-user-name',
   template: `
-    <h3>User Profile</h3>
+    <p>{{ user.data()?.name }}</p>
 
-    @if (user.data(); as u) {
-      <div class="form-group">
-        <label>Name:</label>
-        <input [(ngModel)]="editName" placeholder="Enter name">
-      </div>
-      
-      <button (click)="save(u)" [disabled]="isSaving">
-        {{ isSaving ? 'Saving...' : 'Save Changes' }}
-      </button>
-      
-      <p>Current Cache: {{ u.name }}</p>
+    <input #name [value]="user.data()?.name ?? ''" />
+    <button (click)="rename.mutate(name.value)" [disabled]="rename.isPending()">Save</button>
+
+    @if (rename.error()) {
+      <p>Could not save the name.</p>
     }
-  `
+  `,
 })
-export class UserProfileComponent {
-  editName = '';
-  isSaving = false;
+export class UserName {
+  private readonly api = inject(UserApi);
+  private readonly client = inject(CacheClient);
 
-  // Fetch user data
-  user = cachedResource({
-    key: 'user-profile',
-    loader: async () => {
-      return { id: 1, name: 'John Doe' };
-    }
+  protected readonly user = injectQuery({
+    key: 'user',
+    loader: () => this.api.getUser(),
   });
 
-  constructor() {
-    // Initialize form when data loads
-    effect(() => {
-      const u = this.user.data();
-      if (u) this.editName = u.name;
-    });
+  protected readonly rename = injectMutation({
+    mutator: (name: string) => this.api.rename(name),
+    onSuccess: () => this.client.invalidate('user'),
+  });
+}
+```
+
+`onSuccess` returns the promise of `invalidate`, so the button stays disabled until the new name is visible.
+
+To continue after a mutation, await it: `const user = await this.rename.mutate('Ada')`. If you do not await it, use the signals. Ignoring the promise is safe.
+
+## Show the change immediately
+
+An optimistic update assumes that the change will succeed, and undoes it if not. What `onMutate` returns is passed to the other callbacks:
+
+```typescript
+// optimistic-user-name.ts
+import { Component, inject } from '@angular/core';
+import { CacheClient, injectMutation } from 'ngx-cachr';
+import { User, UserApi } from './user-api';
+
+@Component({
+  selector: 'app-optimistic-user-name',
+  template: `<button (click)="rename.mutate('Ada')">Call me Ada</button>`,
+})
+export class OptimisticUserName {
+  private readonly api = inject(UserApi);
+  private readonly client = inject(CacheClient);
+
+  protected readonly rename = injectMutation({
+    mutator: (name: string) => this.api.rename(name),
+    onMutate: (name) => {
+      const previous = this.client.getData<User>('user');
+      if (previous) this.client.setData<User>('user', { ...previous, name });
+      return previous;
+    },
+    onError: (_error, _name, previous) => {
+      if (previous) this.client.setData<User>('user', previous);
+    },
+    onSettled: () => this.client.invalidate('user'),
+  });
+}
+```
+
+There is no need to cancel running requests first, as in TanStack Query: `setData` discards them, so an old response cannot undo the change.
+
+## The API used above
+
+```typescript
+// user-api.ts
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+export interface User {
+  id: number;
+  name: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class UserApi {
+  private readonly http = inject(HttpClient);
+
+  getUser(): Promise<User> {
+    return firstValueFrom(this.http.get<User>('/api/user'));
   }
 
-  async save(currentUser: any) {
-    this.isSaving = true;
-    const newName = this.editName;
-
-    try {
-      // 1. Optimistic Update (Optional)
-      // Update the cache immediately before the API call finishes
-      this.user.mutate({ ...currentUser, name: newName });
-
-      // 2. API Call
-      await this.updateUserApi(currentUser.id, newName);
-
-      // 3. Verification (Optional)
-      // If the API returns the updated object, we can mutate again with the "real" data
-      // or simply invalidate to re-fetch fresh data.
-      // this.user.invalidate(); 
-
-    } catch (err) {
-      // Revert on error
-      console.error('Save failed', err);
-      this.user.mutate(currentUser); // Rollback
-      alert('Failed to save!');
-    } finally {
-      this.isSaving = false;
-    }
-  }
-
-  // Mock API call
-  private async updateUserApi(id: number, name: string) {
-    return new Promise(resolve => setTimeout(resolve, 1000));
+  rename(name: string): Promise<User> {
+    return firstValueFrom(this.http.patch<User>('/api/user', { name }));
   }
 }
 ```
 
-## Key Concepts
+## Good to know
 
--   **`mutate(newData)`**: Updates the cached data, in every component that uses the key. Pass a function to derive it from the previous data. A request that is running is discarded, so it cannot undo the change.
--   **Error Handling**: If the API call fails, you can simply call `mutate` again with the old data to rollback the changes.
--   **Persistence**: With `storage: 'local'` or `'session'`, the change also survives a page reload.
+- Mutations are not retried unless you set `retry`, because repeating a change is not always safe.
+- Calls run in parallel. Give mutations the same `scope` to run them one after another.
+- A mutation completes even if its component is destroyed in the meantime.
