@@ -87,6 +87,7 @@ export class QueryObserver<T> implements QuerySubscriber<T> {
 
     if (previous?.hash === options.hash) {
       previous.setOptions(options);
+      if (options.enabled !== wasEnabled) previous.announceObservers();
       if (options.enabled && !wasEnabled) this.#start(previous, options);
     } else {
       previous?.unsubscribe(this);

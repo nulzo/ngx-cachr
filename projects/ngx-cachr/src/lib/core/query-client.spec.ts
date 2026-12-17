@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import {
   after,
   createTestClient,
@@ -466,6 +467,63 @@ describe('QueryClient', () => {
     unsubscribe();
     client.setData('k', 3);
     expect(events).toEqual(['added', 'fetch', 'success', 'invalidate', 'set', 'removed']);
+  });
+
+  it('publishes when consumers come and go', () => {
+    const events: CacheEvent['type'][] = [];
+    client.setData('k', 1);
+    client.subscribe(({ type }) => events.push(type));
+    const observer = mount({ key: 'k', loader: () => 1 });
+    observer.destroy();
+    expect(events).toEqual(['observers', 'observers']);
+  });
+
+  it('publishes when a consumer is enabled or disabled', () => {
+    const events: CacheEvent['type'][] = [];
+    client.setData('k', 1);
+    const enabled = signal(false);
+    const observer = new QueryObserver(client, () => ({
+      key: 'k',
+      loader: () => 1,
+      enabled: enabled(),
+    }));
+    observer.sync();
+    client.subscribe(({ type }) => events.push(type));
+    observer.sync();
+    expect(events).toEqual([]);
+    expect(client.snapshot()[0].isActive).toBe(false);
+    enabled.set(true);
+    observer.sync();
+    expect(events).toEqual(['observers']);
+    expect(client.snapshot()[0].isActive).toBe(true);
+    observer.destroy();
+  });
+
+  it('describes entries in a snapshot', () => {
+    client.setData('k', 1, { staleTime: 100, tags: ['t'] });
+    expect(client.snapshot()).toEqual([
+      expect.objectContaining({
+        key: 'k',
+        hash: '["k"]',
+        tags: ['t'],
+        observers: 0,
+        isActive: false,
+        isStale: false,
+        state: client.getState('k'),
+      }),
+    ]);
+    expect(client.snapshot()[0].policy).toMatchObject({ staleTime: 100, strategy: 'swr' });
+    vi.advanceTimersByTime(100);
+    expect(client.snapshot()[0].isStale).toBe(true);
+  });
+
+  it('can write data that is older than now', () => {
+    vi.advanceTimersByTime(1000);
+    const updatedAt = Date.now() - 500;
+    client.setData('k', 1, { updatedAt, staleTime: 600 });
+    expect(client.getState('k')?.dataUpdatedAt).toBe(updatedAt);
+    vi.advanceTimersByTime(100);
+    expect(client.snapshot()[0].isStale).toBe(true);
   });
 
   it('stops listening to the environment when destroyed', () => {

@@ -1,4 +1,5 @@
 import { signal, untracked, type Signal } from '@angular/core';
+import type { MutationTransition } from './mutation-cache';
 import { resolvePolicy } from './options';
 import type { QueryClient } from './query-client';
 import { runWithRetry } from './retry';
@@ -14,6 +15,9 @@ export interface MutationOptions<T, V = void, C = unknown> extends Partial<
 > {
   /** Makes the change. Receives what `mutate` was called with. */
   mutator: (variables: V) => T | Promise<T>;
+
+  /** Identifies the mutation in the developer tools. */
+  name?: string;
 
   /** Like `retry` of a query. Default: `false`, because repeating a change is not always safe. */
   retry?: QueryPolicy['retry'];
@@ -67,7 +71,7 @@ const IDLE: MutationState<never, never> = {
 /** Mutations always run to completion. */
 const NEVER_ABORTED = new AbortController().signal;
 
-type Update<T, V> = (changes: Partial<MutationState<T, V>>) => void;
+type Update<T, V> = (type: MutationTransition, changes: Partial<MutationState<T, V>>) => void;
 
 /** Runs changes, and tracks the latest one. */
 export class Mutation<T, V = void, C = unknown> {
@@ -97,26 +101,33 @@ export class Mutation<T, V = void, C = unknown> {
   }
 
   async #run(variables: V): Promise<T> {
-    const call = (this.#latest = {});
-    const update: Update<T, V> = (changes) => {
-      if (this.#latest === call) this.#state.update((state) => ({ ...state, ...changes }));
-    };
-    update({ ...IDLE, status: 'pending', variables });
-
     const options = this.#options;
-    const done = this.#client.environment.trackPending();
+    const { environment, mutations } = this.#client;
+    const { name, scope } = options;
+    const call = { id: mutations.nextId(), name, scope, startedAt: environment.now() };
+    this.#latest = call;
+
+    let state: MutationState<T, V> = IDLE;
+    const update: Update<T, V> = (type, changes) => {
+      state = { ...state, ...changes };
+      if (this.#latest === call) this.#state.set(state);
+      mutations.transitioned(type, { ...call, state });
+    };
+    update('start', { status: 'pending', variables });
+
+    const done = environment.trackPending();
     let context: C | undefined;
     try {
       context = await options.onMutate?.(variables);
       const data = await this.#attempt(variables, update);
       await options.onSuccess?.(data, variables, context as C);
       await this.#guard(() => options.onSettled?.(data, null, variables, context));
-      update({ status: 'success', data });
+      update('success', { status: 'success', data });
       return data;
     } catch (error) {
       await this.#guard(() => options.onError?.(error, variables, context));
       await this.#guard(() => options.onSettled?.(undefined, error, variables, context));
-      update({ status: 'error', error });
+      update('error', { status: 'error', error });
       throw error;
     } finally {
       done();
@@ -134,13 +145,13 @@ export class Mutation<T, V = void, C = unknown> {
         hooks: {
           isAbandoned: () => false,
           onFailure: (failureCount) => {
-            update({ failureCount });
+            update('failure', { failureCount });
           },
           onPause: () => {
-            update({ isPaused: true });
+            update('pause', { isPaused: true });
           },
           onResume: () => {
-            update({ isPaused: false });
+            update('resume', { isPaused: false });
           },
         },
       });

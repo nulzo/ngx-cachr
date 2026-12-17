@@ -1,3 +1,4 @@
+import { Emitter } from './emitter';
 import type { CacheEnvironment } from './environment';
 import type { EntryMatcher } from './filter';
 import type { ResolvedOptions } from './options';
@@ -20,12 +21,15 @@ export class QueryCache implements QueryHost {
   readonly #queries = new Map<string, Query>();
   /** Queries that may be evicted, least recently used first. */
   readonly #idle = new Set<Query>();
-  readonly #listeners = new Set<(event: CacheEvent) => void>();
+  readonly #emitter: Emitter<CacheEvent>;
 
   constructor({ environment, persistence, maxEntries }: QueryCacheConfig) {
     this.environment = environment;
     this.#persistence = persistence;
     this.#maxEntries = maxEntries;
+    this.#emitter = new Emitter((error) => {
+      environment.reportError(error);
+    });
   }
 
   get<T>(hash: string): Query<T> | undefined {
@@ -62,18 +66,21 @@ export class QueryCache implements QueryHost {
   }
 
   listen(listener: (event: CacheEvent) => void): () => void {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    return this.#emitter.subscribe(listener);
   }
 
   destroy(): void {
-    this.#listeners.clear();
+    this.#emitter.clear();
     for (const query of this.all()) this.remove(query);
   }
 
   transitioned(query: Query, transition: QueryTransition): void {
     if (transition === 'success' || transition === 'set') this.#persistence.save(query);
     this.#emit(query, transition);
+  }
+
+  observersChanged(query: Query): void {
+    this.#emit(query, 'observers');
   }
 
   becameBusy(query: Query): void {
@@ -94,16 +101,9 @@ export class QueryCache implements QueryHost {
   }
 
   #emit(query: Query, type: CacheEvent['type']): void {
-    if (this.#listeners.size === 0) return;
-    const { key, hash, tags } = query;
-    const event: CacheEvent = { type, key, hash, tags, state: query.peek() };
-    for (const listener of this.#listeners) {
-      try {
-        listener(event);
-      } catch (error) {
-        // A broken listener must not interrupt the query.
-        this.environment.reportError(error);
-      }
-    }
+    this.#emitter.emit(() => {
+      const { key, hash, tags } = query;
+      return { type, key, hash, tags, state: query.peek() };
+    });
   }
 }

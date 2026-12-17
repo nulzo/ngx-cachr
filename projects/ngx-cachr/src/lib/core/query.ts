@@ -20,6 +20,8 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1;
 export interface QueryHost {
   readonly environment: CacheEnvironment;
   transitioned(query: Query, transition: QueryTransition): void;
+  /** Subscribers came, left, or were enabled or disabled. */
+  observersChanged(query: Query): void;
   /** `query` is neither observed nor fetching. */
   becameIdle(query: Query): void;
   becameBusy(query: Query): void;
@@ -145,14 +147,21 @@ export class Query<T = unknown> implements EntryIdentity {
     this.#subscribers.add(subscriber);
     this.setOptions(subscriber.options);
     this.#keepAlive();
+    this.announceObservers();
   }
 
   unsubscribe(subscriber: QuerySubscriber<T>): void {
-    if (!this.#subscribers.delete(subscriber) || this.#subscribers.size > 0) return;
+    if (!this.#subscribers.delete(subscriber)) return;
+    this.announceObservers();
+    if (this.#subscribers.size > 0) return;
     const isWaitedFor = this.#fetch?.options !== undefined;
     const isPaused = this.peek().fetchStatus === 'paused';
     if (this.#fetch && !isWaitedFor && (this.#fetch.usesAbortSignal || isPaused)) this.cancel();
     this.#expireLater();
+  }
+
+  announceObservers(): void {
+    this.#host.observersChanged(this as Query);
   }
 
   /**

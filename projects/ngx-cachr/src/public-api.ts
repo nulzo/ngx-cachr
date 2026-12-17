@@ -1,5 +1,7 @@
-/*
- * Public API Surface of ngx-cachr
+/**
+ * Queries, mutations and the cache.
+ *
+ * @module ngx-cachr
  */
 
 export { CacheClient } from './lib/angular/cache-client';
@@ -24,6 +26,12 @@ export type {
   PageParamGetter,
 } from './lib/core/infinite';
 export type { MutationOptions, MutationState } from './lib/core/mutation';
+export type {
+  MutationCache,
+  MutationEvent,
+  MutationSnapshot,
+  MutationTransition,
+} from './lib/core/mutation-cache';
 export type { SetDataOptions, Updater } from './lib/core/query-client';
 export type { CacheStrategy } from './lib/core/strategy';
 export type {

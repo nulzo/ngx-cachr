@@ -5,6 +5,7 @@ import {
   type TestEnvironment,
 } from '../../testing/test-environment';
 import { Mutation, type MutationOptions } from './mutation';
+import type { MutationEvent } from './mutation-cache';
 import type { QueryClient } from './query-client';
 
 describe('Mutation', () => {
@@ -184,5 +185,79 @@ describe('Mutation', () => {
     }
     await vi.advanceTimersByTimeAsync(20);
     expect(log).toEqual(['a starts', 'c starts', 'c ends', 'a ends', 'b starts', 'b ends']);
+  });
+
+  describe('mutation feed', () => {
+    let events: MutationEvent[];
+    const types = (): string[] => events.map(({ type }) => type);
+
+    beforeEach(() => {
+      events = [];
+      client.mutations.subscribe((event) => events.push(event));
+    });
+
+    it('publishes each step, with the state afterwards', async () => {
+      const startedAt = Date.now();
+      const mutation = create({ name: 'rename', scope: 's', mutator: (n: number) => after(10, n) });
+      void mutation.mutate(1);
+      await vi.advanceTimersByTimeAsync(10);
+      const identity = { id: 1, name: 'rename', scope: 's', startedAt };
+      expect(events).toMatchObject([
+        { type: 'start', ...identity, state: { status: 'pending', variables: 1 } },
+        { type: 'success', ...identity, state: { status: 'success', data: 1, variables: 1 } },
+      ]);
+    });
+
+    it('publishes failures and pauses', async () => {
+      let attempts = 0;
+      const mutator = (): Promise<number> =>
+        attempts++ ? Promise.reject(new Error('second')) : Promise.reject(new Error('first'));
+      void create({ mutator, retry: 1, retryDelay: 10 }).mutate();
+      await flush();
+      environment.goOffline();
+      await vi.advanceTimersByTimeAsync(10);
+      environment.goOnline();
+      await flush();
+      expect(types()).toEqual(['start', 'failure', 'pause', 'resume', 'error']);
+    });
+
+    it('follows every call, not just the latest', async () => {
+      const mutation = create({ mutator: (n: number) => after(n, n) });
+      void mutation.mutate(20);
+      void mutation.mutate(10);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(events.map(({ type, id }) => [type, id])).toEqual([
+        ['start', 1],
+        ['start', 2],
+        ['success', 2],
+        ['success', 1],
+      ]);
+      expect(mutation.state().data).toBe(10);
+    });
+
+    it('lists only what is running', async () => {
+      void create({ name: 'slow', mutator: () => after(10, 1) }).mutate();
+      expect(client.mutations.snapshot()).toMatchObject([
+        { id: 1, name: 'slow', state: { status: 'pending' } },
+      ]);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(client.mutations.snapshot()).toEqual([]);
+    });
+
+    it('isolates mutations from listeners that throw', async () => {
+      const error = new Error('broken listener');
+      client.mutations.subscribe(() => {
+        throw error;
+      });
+      await expect(create({ mutator: () => 1 }).mutate()).resolves.toBe(1);
+      expect(environment.errors).toEqual([error, error]);
+    });
+
+    it('is silent after the client was destroyed', async () => {
+      void create({ mutator: () => after(10, 1) }).mutate();
+      client.destroy();
+      await vi.advanceTimersByTimeAsync(10);
+      expect(types()).toEqual(['start']);
+    });
   });
 });

@@ -177,8 +177,8 @@ export type QueryTransition =
 
 /** Something that happened to an entry. */
 export interface CacheEvent extends EntryIdentity {
-  /** What happened. */
-  readonly type: 'added' | 'removed' | QueryTransition;
+  /** What happened. `observers`: consumers came, left, or were enabled or disabled. */
+  readonly type: 'added' | 'removed' | 'observers' | QueryTransition;
   /** The state afterwards. */
   readonly state: QueryState;
 }
@@ -189,4 +189,10 @@ export interface QuerySnapshot extends EntryIdentity {
   readonly state: QueryState;
   /** How many consumers are using the entry. */
   readonly observers: number;
+  /** Whether a consumer is enabled, so that invalidating the entry refetches it. */
+  readonly isActive: boolean;
+  /** Whether the data is stale or missing. */
+  readonly isStale: boolean;
+  /** The policy in effect. */
+  readonly policy: Readonly<QueryPolicy>;
 }

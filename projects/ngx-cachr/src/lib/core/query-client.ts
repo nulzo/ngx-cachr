@@ -2,6 +2,7 @@ import type { CacheEnvironment } from './environment';
 import { createMatcher } from './filter';
 import { toQueryOptions, type InfiniteQueryOptions } from './infinite';
 import { hashKey } from './key';
+import { MutationCache } from './mutation-cache';
 import { DEFAULT_POLICY, resolveOptions, resolvePolicy, type ResolvedOptions } from './options';
 import type { Query, QuerySubscriber } from './query';
 import { QueryCache } from './query-cache';
@@ -35,10 +36,15 @@ export interface QueryClientConfig {
 export type Updater<T> = T | ((previous: T | undefined) => T);
 
 /** Policy and tags for an entry that is created by writing to it. */
-export type SetDataOptions = Partial<QueryPolicy> & Pick<QueryOptions<unknown>, 'tags'>;
+export interface SetDataOptions extends Partial<QueryPolicy>, Pick<QueryOptions<unknown>, 'tags'> {
+  /** When the data was current. Default: now. */
+  updatedAt?: number;
+}
 
 /** Reads, writes and refetches cache entries by key. */
 export class QueryClient {
+  /** The mutations of the application. */
+  readonly mutations: MutationCache;
   /** @internal */
   readonly environment: CacheEnvironment;
   /** @internal */
@@ -52,6 +58,9 @@ export class QueryClient {
 
   constructor({ environment, defaults = {}, maxEntries, stores }: QueryClientConfig) {
     this.environment = environment;
+    this.mutations = new MutationCache((error) => {
+      environment.reportError(error);
+    });
     this.defaults = resolvePolicy(defaults, DEFAULT_POLICY);
     this.#persistence = new QueryPersistence(stores ?? (() => undefined));
     this.#cache = new QueryCache({
@@ -122,11 +131,11 @@ export class QueryClient {
    * Writes data and shows it everywhere the key is used. A running fetch is discarded, so that it
    * cannot overwrite the new value.
    *
-   * @param options Used if the entry does not exist yet.
+   * @param options Policy and tags are only used if the entry does not exist yet.
    */
   setData<T>(key: CacheKey, updater: Updater<T>, options?: SetDataOptions): void {
     const query = this.#cache.ensure(resolveOptions<T>({ ...options, key }, this.defaults));
-    query.setData(resolveValue(updater, query.peek().data));
+    query.setData(resolveValue(updater, query.peek().data), options?.updatedAt);
   }
 
   /**
@@ -184,6 +193,9 @@ export class QueryClient {
       tags: query.tags,
       state: query.peek(),
       observers: query.subscriberCount,
+      isActive: query.isActive,
+      isStale: query.isStale(query.options.staleTime),
+      policy: query.options,
     }));
   }
 
@@ -191,6 +203,7 @@ export class QueryClient {
   destroy(): void {
     for (const stop of this.#stopListening) stop();
     this.#cache.destroy();
+    this.mutations.destroy();
   }
 
   /** @internal */
