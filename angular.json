@@ -40,6 +40,47 @@
           }
         }
       }
+    },
+    "examples": {
+      "projectType": "application",
+      "root": "examples/gallery",
+      "sourceRoot": "examples/gallery/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "examples/gallery/src/main.ts",
+            "index": "examples/gallery/src/index.html",
+            "styles": ["examples/gallery/src/styles.css"],
+            "tsConfig": "examples/gallery/tsconfig.app.json",
+            "outputPath": {
+              "base": "generated-docs/demo",
+              "browser": ""
+            }
+          },
+          "configurations": {
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "examples:build:development"
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "examples/gallery/tsconfig.spec.json",
+            "buildTarget": "examples:build:development",
+            "runner": "vitest"
+          }
+        }
+      }
     }
   }
 }

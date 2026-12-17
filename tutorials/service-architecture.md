@@ -1,108 +1,35 @@
+---
+title: Queries in services
+---
+
 # Queries in services
 
 In a larger application, describe each query once, in a service. Components, route resolvers and mutations then agree on its key, its loader and its options.
 
-## 1. Describe the queries
+## Describe the queries
 
 `queryOptions` returns what you give it. Its purpose is to preserve the exact types.
 
-```typescript
-// product-queries.ts
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { queryOptions } from 'ngx-cachr';
-import { firstValueFrom } from 'rxjs';
+{@includeCode ../examples/gallery/src/app/product-queries.ts}
 
-export interface Product {
-  id: string;
-  name: string;
-}
+Source: [product-queries.ts](../examples/gallery/src/app/product-queries.ts)
 
-@Injectable({ providedIn: 'root' })
-export class ProductQueries {
-  private readonly http = inject(HttpClient);
+All keys start with `'products'`, so `client.invalidate(['products'])` covers every one of them.
 
-  list(category: string) {
-    return queryOptions({
-      key: ['products', 'list', category],
-      loader: () =>
-        firstValueFrom(this.http.get<Product[]>('/api/products', { params: { category } })),
-    });
-  }
+`HttpClient` returns observables and a loader returns a promise. This helper connects the two, and cancels the request when the query no longer needs it:
 
-  detail(id: string | undefined) {
-    return queryOptions({
-      key: ['products', 'detail', id],
-      loader: () => firstValueFrom(this.http.get<Product>(`/api/products/${id}`)),
-      enabled: id !== undefined, // Nothing to load until there is an id
-      staleTime: 60_000,
-    });
-  }
-}
-```
+{@includeCode ../examples/gallery/src/app/send.ts}
 
-Both keys start with `'products'`, so `client.invalidate(['products'])` covers every list and every detail.
+Source: [send.ts](../examples/gallery/src/app/send.ts)
 
-## 2. Use them in components
+## Use them in components
 
-```typescript
-// product-list.ts
-import { Component, inject, signal } from '@angular/core';
-import { CacheClient, injectQuery } from 'ngx-cachr';
-import { ProductQueries } from './product-queries';
+Hover over a product to load its details in advance. Click quickly, and the name and price are there before the description, because the list already had them.
 
-@Component({
-  selector: 'app-product-list',
-  template: `
-    <select #category (change)="selected.set(category.value)">
-      <option value="books">Books</option>
-      <option value="games">Games</option>
-    </select>
+<iframe src="../demo/#/catalog" title="Live demo" width="100%" height="460"></iframe>
 
-    @if (products.isPending()) {
-      <p>Loading...</p>
-    }
-    @for (product of products.data(); track product.id) {
-      <a [href]="'/products/' + product.id" (mouseenter)="prefetch(product.id)">
-        {{ product.name }}
-      </a>
-    }
-  `,
-})
-export class ProductList {
-  private readonly client = inject(CacheClient);
-  private readonly queries = inject(ProductQueries);
+{@includeCode ../examples/gallery/src/app/catalog.ts}
 
-  protected readonly selected = signal('books');
-  protected readonly products = injectQuery(() => this.queries.list(this.selected()));
+Source: [catalog.ts](../examples/gallery/src/app/catalog.ts)
 
-  /** Loads the details before the user clicks. */
-  protected prefetch(id: string): void {
-    void this.client.prefetch(this.queries.detail(id));
-  }
-}
-```
-
-## 3. Derive what you need
-
-Queries expose signals, so use `computed` to transform or combine their data:
-
-```typescript
-// product-count.ts
-import { Component, computed, inject } from '@angular/core';
-import { injectQuery } from 'ngx-cachr';
-import { ProductQueries } from './product-queries';
-
-@Component({
-  selector: 'app-product-count',
-  template: `{{ count() }} books`,
-})
-export class ProductCount {
-  private readonly queries = inject(ProductQueries);
-  private readonly books = injectQuery(this.queries.list('books'));
-
-  protected readonly count = computed(() => this.books.data()?.length ?? 0);
-}
-```
-
-This component and the list above share one request and one copy of the data.
+To transform or combine the data of queries, use `computed`. Any number of components can use the same query: they share one request and one copy of the data.

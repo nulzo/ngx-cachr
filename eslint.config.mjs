@@ -10,12 +10,12 @@ export default tseslint.config(
       'coverage/',
       'docs/',
       'generated-docs/',
-      'examples/',
+      'examples/pokemon-api/',
       '.angular/',
     ],
   },
   {
-    files: ['projects/**/*.ts'],
+    files: ['projects/**/*.ts', 'examples/gallery/**/*.ts'],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.strictTypeChecked,
@@ -24,7 +24,7 @@ export default tseslint.config(
     ],
     languageOptions: {
       parserOptions: {
-        project: ['projects/ngx-cachr/tsconfig.spec.json'],
+        project: ['projects/*/tsconfig.spec.json', 'examples/gallery/tsconfig.spec.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

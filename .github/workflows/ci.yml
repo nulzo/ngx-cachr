@@ -29,5 +29,6 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:coverage
+      - run: npm run test:examples
       - run: npm run build
       - run: npm run docs:build

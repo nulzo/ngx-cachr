@@ -3,7 +3,17 @@
   "name": "ngx-cachr",
   "entryPoints": ["projects/ngx-cachr/src/public-api.ts"],
   "tsconfig": "projects/ngx-cachr/tsconfig.lib.json",
-  "projectDocuments": ["tutorials/*.md", "CHANGELOG.md"],
+  "projectDocuments": [
+    "tutorials/hello-world.md",
+    "tutorials/service-architecture.md",
+    "tutorials/search.md",
+    "tutorials/pagination.md",
+    "tutorials/mutations.md",
+    "tutorials/polling.md",
+    "tutorials/persistence.md",
+    "tutorials/testing.md",
+    "CHANGELOG.md"
+  ],
   "out": "generated-docs",
   "excludePrivate": true,
   "excludeInternal": true,

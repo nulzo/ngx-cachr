@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/examples-spec",
+    "types": ["vitest/globals"],
+    "paths": {
+      "ngx-cachr": ["../../projects/ngx-cachr/src/public-api.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

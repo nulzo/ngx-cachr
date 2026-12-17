@@ -3,16 +3,18 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "start": "ng serve examples",
     "build": "ng build ngx-cachr",
     "watch": "ng build ngx-cachr --watch --configuration development",
     "test": "ng test ngx-cachr --watch=false",
     "test:watch": "ng test ngx-cachr --watch",
     "test:coverage": "ng test ngx-cachr --watch=false --coverage",
+    "test:examples": "ng test examples --watch=false",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run format:check && npm run test:coverage && npm run build",
-    "docs:build": "typedoc",
+    "check": "npm run lint && npm run format:check && npm run test:coverage && npm run test:examples && npm run build",
+    "docs:build": "typedoc && ng build examples",
     "release": "npm run check && npm publish ./dist/ngx-cachr --access public"
   },
   "prettier": {
@@ -41,6 +43,7 @@
     "@angular/build": "^21.2.0",
     "@angular/cli": "^21.2.0",
     "@angular/compiler-cli": "^21.2.0",
+    "@angular/router": "^21.2.28",
     "@vitest/coverage-v8": "^4.0.8",
     "angular-eslint": "^21.0.0",
     "eslint": "^9.39.0",
