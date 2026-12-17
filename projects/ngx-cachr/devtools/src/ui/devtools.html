@@ -1,0 +1,51 @@
+@if (state().isOpen) {
+  <aside
+    aria-label="ngx-cachr developer tools"
+    [class]="state().side"
+    [style.--size.px]="state().size"
+    (keydown.escape)="toggle()"
+  >
+    <div
+      #handle
+      class="handle"
+      role="separator"
+      tabindex="0"
+      aria-label="Resize"
+      [attr.aria-orientation]="isBottom() ? 'horizontal' : 'vertical'"
+      [attr.aria-valuenow]="state().size"
+      (pointerdown)="handle.setPointerCapture($event.pointerId)"
+      (pointermove)="drag(handle, $event)"
+      (keydown)="resizeWithKeyboard($event)"
+    ></div>
+    <ngx-cachr-devtools-panel>
+      <button
+        type="button"
+        class="button plain icon"
+        [title]="moveLabel()"
+        [attr.aria-label]="moveLabel()"
+        (click)="move()"
+      >
+        <cachr-icon [name]="isBottom() ? 'right' : 'bottom'" />
+      </button>
+      <button
+        type="button"
+        class="button plain icon"
+        title="Close"
+        aria-label="Close"
+        (click)="toggle()"
+      >
+        <cachr-icon name="close" />
+      </button>
+    </ngx-cachr-devtools-panel>
+  </aside>
+} @else {
+  <button
+    type="button"
+    title="ngx-cachr developer tools"
+    aria-label="Open the ngx-cachr developer tools"
+    [class]="'launcher ' + buttonPosition()"
+    (click)="toggle()"
+  >
+    <cachr-icon name="layers" />
+  </button>
+}

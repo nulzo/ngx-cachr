@@ -27,6 +27,7 @@ export default class ExportJob {
   private readonly http = inject(HttpClient);
 
   protected readonly start = injectMutation({
+    name: 'start export',
     mutator: () => firstValueFrom(this.http.post<Job>('/api/exports', null)),
   });
 

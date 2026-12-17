@@ -59,6 +59,7 @@ export default class Todos {
   });
 
   protected readonly add = injectMutation({
+    name: 'add todo',
     mutator: (title: string) =>
       firstValueFrom(this.http.post('/api/todos', { title, done: false })),
     ...this.optimistic((todos, title: string) => [
@@ -68,6 +69,7 @@ export default class Todos {
   });
 
   protected readonly toggle = injectMutation({
+    name: 'toggle todo',
     mutator: ({ id, done }: Todo) =>
       firstValueFrom(this.http.patch(`/api/todos/${id}`, { done: !done })),
     ...this.optimistic((todos, { id, done }: Todo) =>
@@ -76,6 +78,7 @@ export default class Todos {
   });
 
   protected readonly remove = injectMutation({
+    name: 'remove todo',
     mutator: ({ id }: Todo) => firstValueFrom(this.http.delete(`/api/todos/${id}`)),
     ...this.optimistic((todos, { id }: Todo) => todos.filter((todo) => todo.id !== id)),
   });

@@ -45,6 +45,11 @@ Behaviour that changed without a new name:
 - Structured keys with objects, dates, booleans and `null`.
 - `mutate()` accepts a function of the previous data.
 - Structural sharing, so that unchanged data does not trigger updates.
+- Developer tools in `ngx-cachr/devtools`: `provideNgxCachrDevtools()` adds them to development builds, and `<ngx-cachr-devtools-panel>` puts them anywhere.
+- `client.mutations`, to observe the mutations of the application, and a `name` for mutations.
+- `client.snapshot()` also tells whether an entry is active and stale, and which options apply to it.
+- An `observers` event, when components start or stop using an entry.
+- `setData(key, data, { updatedAt })`, to write data with its original time.
 - Support for Angular 22.
 
 ### Fixed

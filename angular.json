@@ -9,7 +9,7 @@
     "ngx-cachr": {
       "projectType": "library",
       "root": "projects/ngx-cachr",
-      "sourceRoot": "projects/ngx-cachr/src",
+      "sourceRoot": "projects/ngx-cachr",
       "prefix": "lib",
       "architect": {
         "build": {

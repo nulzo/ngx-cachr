@@ -1,0 +1,112 @@
+.statuses {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.pill {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 6px;
+  min-height: 24px;
+  padding: 1px 2px 1px 9px;
+  text-transform: capitalize;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.pill:hover {
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--tone-bg);
+  border-color: var(--tone-solid);
+}
+
+.count {
+  background: var(--tone-bg);
+  border-radius: 999px;
+  color: var(--tone);
+  font-weight: 600;
+  min-width: 20px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+/* Statuses without queries stay in the background. */
+.none:not([aria-pressed='true']) {
+  --tone: var(--idle);
+  --tone-solid: var(--idle-solid);
+  --tone-bg: var(--idle-bg);
+
+  color: var(--muted);
+}
+
+.pill[aria-pressed='true'] .count {
+  background: var(--tone-solid);
+  color: var(--bg);
+}
+
+.row {
+  grid-template-columns: 24px minmax(0, 1fr) 40px 52px;
+}
+
+.age {
+  text-align: end;
+}
+
+/* The colour is the status, the number the components that use the query. */
+.users {
+  background: var(--tone-bg);
+  border-radius: 5px;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  order: -1;
+  text-align: center;
+}
+
+ul {
+  container: list / inline-size;
+}
+
+/* If there is little room, the key matters most. */
+@container list (width < 480px) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr) 24px;
+  }
+
+  .age {
+    display: none;
+  }
+}
+
+/* Empties until the data is stale. */
+.freshness {
+  background: var(--idle-bg);
+  border-radius: 2px;
+  height: 4px;
+  overflow: hidden;
+}
+
+.freshness span {
+  background: var(--fresh-solid);
+  display: block;
+  height: 100%;
+  transform-origin: left;
+}
+
+/* The dot has the colour, so the word can stay calm. */
+.pill cachr-status {
+  color: inherit;
+}

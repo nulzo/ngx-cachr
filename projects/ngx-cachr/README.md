@@ -180,6 +180,20 @@ bootstrapApplication(App, {
 | `persistence.maxAge`     | 24 hours       | How long persisted entries are kept, in ms.                   |
 | `debug`                  | `false`        | Log every cache change with `console.debug`.                  |
 
+## Developer tools
+
+See every query, mutation and cache event while the application runs. Refetch, edit data, and simulate a slow or failing server:
+
+```typescript
+import { provideNgxCachrDevtools } from 'ngx-cachr/devtools';
+
+bootstrapApplication(App, {
+  providers: [provideNgxCachr(), provideNgxCachrDevtools()],
+});
+```
+
+A button in the corner of the page opens them. Production builds leave them out. The [guide](https://nulzo.github.io/ngx-cachr/documents/Developer_tools.html) has a live demo.
+
 ## Guides
 
 Each guide has a live demo and its complete source.
@@ -192,6 +206,7 @@ Each guide has a live demo and its complete source.
 - [Polling](https://nulzo.github.io/ngx-cachr/documents/Polling.html)
 - [Persistence and signing out](https://nulzo.github.io/ngx-cachr/documents/Persistence_and_signing_out.html)
 - [Testing](https://nulzo.github.io/ngx-cachr/documents/Testing.html)
+- [Developer tools](https://nulzo.github.io/ngx-cachr/documents/Developer_tools.html)
 
 ## Coming from TanStack Query
 

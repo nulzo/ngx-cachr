@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "../../out-tsc/spec",
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    "paths": { "ngx-cachr": ["./src/public-api.ts"] }
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "devtools/**/*.ts"]
 }

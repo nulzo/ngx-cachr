@@ -4,6 +4,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { CacheClient, provideNgxCachr } from 'ngx-cachr';
 import Account from './account';
 import Catalog from './catalog';
+import Devtools from './devtools';
 import ExportJob from './export-job';
 import { FakeServer, fakeServerInterceptor, LATENCY } from './fake-server';
 import Feed from './feed';
@@ -255,6 +256,22 @@ describe('Examples', () => {
       expect(checked()).toEqual([true, false]);
       expect(texts('[role=alert]')).toHaveLength(1);
     });
+  });
+
+  it('developer tools show what the todos do', async () => {
+    render(Devtools);
+    await wait();
+    await wait(100); // The tools collect changes for a moment
+    const panel = all('ngx-cachr-devtools-panel')[0].shadowRoot!;
+    const rows = (): string[] =>
+      Array.from(panel.querySelectorAll('.row'), (row) => row.textContent);
+    expect(rows()).toEqual([expect.stringMatching(/^\s*fresh\s*todos/)]);
+    all<HTMLInputElement>('input[type=checkbox]')[0].click();
+    Array.from(panel.querySelectorAll('button'))
+      .find((tab) => tab.textContent.includes('Mutations'))!
+      .click();
+    await wait(100);
+    expect(rows()).toEqual([expect.stringMatching(/^\s*pending\s*toggle todo/)]);
   });
 
   it('export job polls until it is done', async () => {

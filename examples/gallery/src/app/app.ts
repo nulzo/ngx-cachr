@@ -11,6 +11,7 @@ export const routes: Routes = [
   { path: 'todos', title: 'Todos', loadComponent: () => import('./todos') },
   { path: 'export-job', title: 'Polling', loadComponent: () => import('./export-job') },
   { path: 'account', title: 'Account', loadComponent: () => import('./account') },
+  { path: 'devtools', title: 'Developer tools', loadComponent: () => import('./devtools') },
   { path: '**', redirectTo: 'hello-world' },
 ];
 

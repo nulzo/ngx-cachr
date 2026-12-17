@@ -1,0 +1,76 @@
+:host {
+  display: block;
+  line-height: 1.7;
+}
+
+ul {
+  border-left: 1px solid var(--line);
+  margin-left: 6px;
+  padding-left: 14px;
+}
+
+button {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 0 2px;
+  text-align: start;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+.toggle::before {
+  color: var(--muted);
+  content: '▸';
+  display: inline-block;
+  width: 14px;
+}
+
+.toggle[aria-expanded='true']::before {
+  content: '▾';
+}
+
+.leaf {
+  align-items: baseline;
+  display: flex;
+  overflow-wrap: anywhere;
+  padding-left: 2px;
+}
+
+.label {
+  flex: none;
+  max-width: 50%;
+}
+
+.label::after {
+  color: var(--muted);
+  content: ':';
+  margin-right: 6px;
+}
+
+.string {
+  color: var(--fresh);
+}
+
+.number,
+.bigint {
+  color: var(--fetching);
+}
+
+.boolean {
+  color: var(--paused);
+}
+
+.more {
+  color: var(--fetching);
+  margin-left: 20px;
+}
+
+.field {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 4px;
+}

@@ -3,7 +3,6 @@ out-tsc
 coverage
 docs
 examples/pokemon-api
-examples/devtool-debug
 .angular
 package-lock.json
 tutorials

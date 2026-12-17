@@ -1,8 +1,11 @@
 {
   "$schema": "https://typedoc.org/schema.json",
   "name": "ngx-cachr",
-  "entryPoints": ["projects/ngx-cachr/src/public-api.ts"],
-  "tsconfig": "projects/ngx-cachr/tsconfig.lib.json",
+  "entryPoints": [
+    "projects/ngx-cachr/src/public-api.ts",
+    "projects/ngx-cachr/devtools/src/public-api.ts"
+  ],
+  "tsconfig": "projects/ngx-cachr/tsconfig.docs.json",
   "projectDocuments": [
     "tutorials/hello-world.md",
     "tutorials/service-architecture.md",
@@ -12,10 +15,12 @@
     "tutorials/polling.md",
     "tutorials/persistence.md",
     "tutorials/testing.md",
+    "tutorials/devtools.md",
     "CHANGELOG.md"
   ],
   "out": "generated-docs",
   "excludePrivate": true,
+  "excludeProtected": true,
   "excludeInternal": true,
   "excludeExternals": true,
   "navigationLinks": {
