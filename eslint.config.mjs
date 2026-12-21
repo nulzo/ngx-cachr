@@ -60,6 +60,35 @@ export default tseslint.config(
     },
   },
   {
+    // The tools of the documentation site run in Node as they are, without a build.
+    files: ['scripts/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: {
+        URL: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
+  },
+  {
+    // The version menu is a script that the pages of the documentation load as it is.
+    files: ['scripts/docs-site/version-menu.js'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        URL: 'readonly',
+        document: 'readonly',
+        fetch: 'readonly',
+        location: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
+  {
     // cachedResource is deprecated for users, but still exported and tested.
     files: ['**/public-api.ts', '**/cached-resource.spec.ts'],
     rules: { '@typescript-eslint/no-deprecated': 'off' },

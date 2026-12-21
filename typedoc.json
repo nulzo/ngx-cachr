@@ -19,6 +19,8 @@
     "CHANGELOG.md"
   ],
   "out": "generated-docs",
+  "customCss": "scripts/docs-site/version-menu.css",
+  "customJs": "scripts/docs-site/version-menu.js",
   "excludePrivate": true,
   "excludeProtected": true,
   "excludeInternal": true,

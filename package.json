@@ -10,11 +10,13 @@
     "test:watch": "ng test ngx-cachr --watch",
     "test:coverage": "ng test ngx-cachr --watch=false --coverage",
     "test:examples": "ng test examples --watch=false",
+    "test:scripts": "node --test scripts/docs-site/*.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run format:check && npm run test:coverage && npm run test:examples && npm run build",
+    "check": "npm run lint && npm run format:check && npm run test:coverage && npm run test:examples && npm run test:scripts && npm run build",
     "docs:build": "typedoc && ng build examples",
+    "docs:preview": "node scripts/docs-site/preview.mjs",
     "release": "npm run check && npm publish ./dist/ngx-cachr --access public"
   },
   "prettier": {

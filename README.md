@@ -85,7 +85,7 @@ readonly rename = injectMutation({
 });
 ```
 
-Call `rename.mutate('Ada')` and follow `rename.isPending()` and `rename.error()`, or await the promise it returns. `onMutate` and `onError` serve optimistic updates, as shown in the [guide](https://nulzo.github.io/ngx-cachr/documents/Mutations_and_optimistic_updates.html).
+Call `rename.mutate('Ada')` and follow `rename.isPending()` and `rename.error()`, or await the promise it returns. `onMutate` and `onError` serve optimistic updates, as shown in the [guide](https://nulzo.github.io/ngx-cachr/latest/documents/Mutations_and_optimistic_updates.html).
 
 ### Load page by page
 
@@ -192,21 +192,21 @@ bootstrapApplication(App, {
 });
 ```
 
-A button in the corner of the page opens them. Production builds leave them out. The [guide](https://nulzo.github.io/ngx-cachr/documents/Developer_tools.html) has a live demo.
+A button in the corner of the page opens them. Production builds leave them out. The [guide](https://nulzo.github.io/ngx-cachr/latest/documents/Developer_tools.html) has a live demo.
 
 ## Guides
 
 Each guide has a live demo and its complete source.
 
-- [Getting started](https://nulzo.github.io/ngx-cachr/documents/Getting_started.html)
-- [Queries in services](https://nulzo.github.io/ngx-cachr/documents/Queries_in_services.html)
-- [Search as you type](https://nulzo.github.io/ngx-cachr/documents/Search_as_you_type.html)
-- [Pagination and infinite scroll](https://nulzo.github.io/ngx-cachr/documents/Pagination_and_infinite_scroll.html)
-- [Mutations and optimistic updates](https://nulzo.github.io/ngx-cachr/documents/Mutations_and_optimistic_updates.html)
-- [Polling](https://nulzo.github.io/ngx-cachr/documents/Polling.html)
-- [Persistence and signing out](https://nulzo.github.io/ngx-cachr/documents/Persistence_and_signing_out.html)
-- [Testing](https://nulzo.github.io/ngx-cachr/documents/Testing.html)
-- [Developer tools](https://nulzo.github.io/ngx-cachr/documents/Developer_tools.html)
+- [Getting started](https://nulzo.github.io/ngx-cachr/latest/documents/Getting_started.html)
+- [Queries in services](https://nulzo.github.io/ngx-cachr/latest/documents/Queries_in_services.html)
+- [Search as you type](https://nulzo.github.io/ngx-cachr/latest/documents/Search_as_you_type.html)
+- [Pagination and infinite scroll](https://nulzo.github.io/ngx-cachr/latest/documents/Pagination_and_infinite_scroll.html)
+- [Mutations and optimistic updates](https://nulzo.github.io/ngx-cachr/latest/documents/Mutations_and_optimistic_updates.html)
+- [Polling](https://nulzo.github.io/ngx-cachr/latest/documents/Polling.html)
+- [Persistence and signing out](https://nulzo.github.io/ngx-cachr/latest/documents/Persistence_and_signing_out.html)
+- [Testing](https://nulzo.github.io/ngx-cachr/latest/documents/Testing.html)
+- [Developer tools](https://nulzo.github.io/ngx-cachr/latest/documents/Developer_tools.html)
 
 ## Coming from TanStack Query
 
