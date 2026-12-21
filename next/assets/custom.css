@@ -1,0 +1,121 @@
+/*
+ * The version menu and the notice on versions other than the latest release.
+ *
+ * The colors come from the theme of TypeDoc. A page that has no such theme gets the values
+ * after the commas, which read well on a light and on a dark page alike.
+ */
+.version-menu {
+  position: relative;
+  margin-right: auto;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
+
+/* The title gives up the space it otherwise takes, so that the menu sits next to it. */
+.tsd-toolbar-contents > .title:has(+ .version-menu) {
+  margin-right: 0.75rem;
+}
+
+.version-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--color-accent, #5a6472);
+  border-radius: 6px;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.version-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.version-menu > summary::after {
+  content: '';
+  margin-top: 0.3rem;
+  border: 0.3rem solid transparent;
+  border-top-color: currentColor;
+}
+
+.version-menu > ul {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--color-accent, #5a6472);
+  border-radius: 6px;
+  background: var(--color-background, #1f2933);
+  color: var(--color-text, #f5f7fa);
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 20%);
+  list-style: none;
+}
+
+.version-menu li {
+  margin: 0;
+  padding: 0;
+}
+
+.version-menu a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.version-menu a:hover,
+.version-menu a:focus-visible {
+  background: var(--color-background-active, rgb(127 127 127 / 30%));
+}
+
+.version-menu a[aria-current] {
+  font-weight: bold;
+}
+
+.version-menu-tag {
+  font-size: 0.75rem;
+  font-weight: normal;
+  opacity: 0.75;
+}
+
+/* On a page without the toolbar of TypeDoc, the menu sits above the content, on the right. */
+.version-menu-inline {
+  width: fit-content;
+  margin: 0.75rem 0 0.75rem auto;
+  font-family: system-ui, sans-serif;
+}
+
+.version-menu-inline > summary {
+  background: var(--color-background, #1f2933);
+  color: var(--color-text, #f5f7fa);
+}
+
+.version-menu-inline > ul {
+  right: 0;
+  left: auto;
+}
+
+.version-notice {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  background: var(--color-background-warning, #fff3cd);
+  color: var(--color-warning-text, #3b2f00);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.version-notice a {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: underline;
+}
