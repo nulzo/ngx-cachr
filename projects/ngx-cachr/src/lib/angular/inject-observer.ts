@@ -1,4 +1,5 @@
-import { computed, DestroyRef, effect, inject, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { computed, DestroyRef, effect, inject, PLATFORM_ID, untracked } from '@angular/core';
 import type { QueryObserver } from '../core/query-observer';
 import { CacheClient } from './cache-client';
 
@@ -26,10 +27,13 @@ export function injectObserver<
   } else {
     sync();
   }
-  effect((onCleanup) => {
-    const interval = observer.refetchInterval();
-    if (interval) onCleanup(observer.poll(interval));
-  });
+  // The server renders once, so it has no use for newer data.
+  if (isPlatformBrowser(inject(PLATFORM_ID))) {
+    effect((onCleanup) => {
+      const interval = observer.refetchInterval();
+      if (interval) onCleanup(observer.poll(interval));
+    });
+  }
   inject(DestroyRef).onDestroy(() => {
     observer.destroy();
   });

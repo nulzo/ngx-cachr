@@ -91,7 +91,12 @@ export class QueryClient {
     const query = this.#cache.ensure(resolved);
     const cached = (): T => query.peek().data as T;
 
-    if (!rules.alwaysFetch && !query.isStale(resolved.staleTime)) return cached();
+    if (!rules.alwaysFetch && !query.isStale(resolved.staleTime)) {
+      const data = cached();
+      // An entry that was just restored from a store has had no other use yet.
+      query.expireIfUnused();
+      return data;
+    }
     const result = query.fetch({ options: resolved });
     if (rules.useCachedWhileFetching && query.hasData) return cached();
     try {
@@ -135,7 +140,12 @@ export class QueryClient {
    */
   setData<T>(key: CacheKey, updater: Updater<T>, options?: SetDataOptions): void {
     const query = this.#cache.ensure(resolveOptions<T>({ ...options, key }, this.defaults));
-    query.setData(resolveValue(updater, query.peek().data), options?.updatedAt);
+    try {
+      query.setData(resolveValue(updater, query.peek().data), options?.updatedAt);
+    } finally {
+      // If the updater throws, a new entry would otherwise stay empty forever.
+      query.expireIfUnused();
+    }
   }
 
   /**

@@ -38,7 +38,10 @@ export interface InfiniteQueryOptions<T, P, K extends CacheKey = CacheKey> exten
   getNextPageParam: PageParamGetter<T, P>;
   /** Finds the page before the first one. Only needed for lists that grow in both directions. */
   getPreviousPageParam?: PageParamGetter<T, P>;
-  /** How many pages to keep. Beyond that, pages are dropped from the other end. Default: all. */
+  /**
+   * How many pages to keep. Beyond that, pages are dropped from the other end. Default: all, which
+   * is also what a number below 1 means.
+   */
   maxPages?: number;
 }
 
@@ -143,10 +146,10 @@ async function loadPage<T, P>(
       return context.abortSignal;
     },
   });
+  // A list cannot keep less than the page that was just loaded.
+  const limit = maxPages >= 1 ? maxPages : Infinity;
   const add = <V>(values: readonly V[], value: V): V[] =>
-    direction === 'next'
-      ? [...values, value].slice(-maxPages)
-      : [value, ...values].slice(0, maxPages);
+    direction === 'next' ? [...values, value].slice(-limit) : [value, ...values].slice(0, limit);
   return { pages: add(pages, page), pageParams: add(pageParams, pageParam) };
 }
 

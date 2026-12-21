@@ -5,6 +5,7 @@ import { CancelledError } from './errors';
 import type { ResolvedOptions } from './options';
 import { runWithRetry } from './retry';
 import { shareStructure } from './structural-sharing';
+import { scheduleSafely } from './timer';
 import type {
   CacheKey,
   EntryIdentity,
@@ -13,9 +14,6 @@ import type {
   QueryState,
   QueryTransition,
 } from './types';
-
-/** The longest delay a timer supports. Longer ones would fire immediately. */
-const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
 export interface QueryHost {
   readonly environment: CacheEnvironment;
@@ -162,6 +160,14 @@ export class Query<T = unknown> implements EntryIdentity {
 
   announceObservers(): void {
     this.#host.observersChanged(this as Query);
+  }
+
+  /**
+   * Starts the countdown to removal, unless the query is in use or counting down already. For a
+   * query that was created or read without being observed, fetched or written.
+   */
+  expireIfUnused(): void {
+    if (!this.#cancelExpiry) this.#expireLater();
   }
 
   /**
@@ -415,12 +421,13 @@ export class Query<T = unknown> implements EntryIdentity {
   #expireLater(): void {
     if (this.#isDisposed || this.#subscribers.size > 0 || this.#fetch) return;
     this.#cancelExpiry?.();
-    this.#cancelExpiry =
-      this.#gcTime > MAX_TIMER_DELAY
-        ? undefined
-        : this.#host.environment.schedule(() => {
-            this.#host.expired(this as Query);
-          }, this.#gcTime);
+    this.#cancelExpiry = scheduleSafely(
+      this.#host.environment,
+      () => {
+        this.#host.expired(this as Query);
+      },
+      this.#gcTime,
+    );
     this.#host.becameIdle(this as Query);
   }
 }

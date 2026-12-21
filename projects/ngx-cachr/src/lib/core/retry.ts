@@ -1,5 +1,6 @@
 import type { CacheEnvironment } from './environment';
 import { CancelledError } from './errors';
+import { scheduleSafely } from './timer';
 import type { QueryPolicy } from './types';
 
 export type RetryPolicy = Pick<QueryPolicy, 'retry' | 'retryDelay' | 'networkMode'>;
@@ -46,7 +47,7 @@ export async function runWithRetry<T>(
 
       hooks.onFailure(failureCount + 1, error);
       const delay = delayBeforeRetry(policy, failureCount, error);
-      await interruptible(signal, (done) => environment.schedule(done, delay));
+      await interruptible(signal, (done) => scheduleSafely(environment, done, delay));
       if (hooks.isAbandoned()) throw error;
     }
   }

@@ -4,6 +4,7 @@ import type { CacheStrategy } from './strategy';
  * Identifies a cache entry. Keys are compared by value, so inline arrays and objects are fine.
  *
  * Parts must be JSON-compatible (strings, numbers, booleans, `null`, arrays, plain objects) or dates.
+ * Anything else is rejected, including `NaN`, `Infinity` and invalid dates, which JSON cannot write.
  * A scalar is shorthand for a one-element key: `'user'` and `['user']` are the same entry.
  *
  * @example

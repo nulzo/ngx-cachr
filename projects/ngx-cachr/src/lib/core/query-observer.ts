@@ -4,6 +4,7 @@ import type { Query, QuerySubscriber } from './query';
 import type { QueryClient } from './query-client';
 import { resolveValue } from './resolve-value';
 import { STRATEGY_RULES } from './strategy';
+import { scheduleSafely } from './timer';
 import type { ObserverOptions, ObserverState, QueryState } from './types';
 
 const EMPTY: ObserverState<never> = {
@@ -106,9 +107,9 @@ export class QueryObserver<T> implements QuerySubscriber<T> {
     const { environment } = this.#client;
     const tick = (): void => {
       if (this.options.refetchInBackground || environment.isVisible()) void this.query?.fetch();
-      cancel = environment.schedule(tick, interval);
+      cancel = scheduleSafely(environment, tick, interval);
     };
-    let cancel = environment.schedule(tick, interval);
+    let cancel = scheduleSafely(environment, tick, interval);
     return () => {
       cancel();
     };

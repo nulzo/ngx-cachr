@@ -67,7 +67,10 @@ export class CacheMonitor {
         }, CLOCK_INTERVAL),
       );
     }
+    let isWatching = true;
     return () => {
+      if (!isWatching) return;
+      isWatching = false;
       if (--this.#watchers === 0) this.#stopTimers();
     };
   }

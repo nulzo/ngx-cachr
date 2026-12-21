@@ -35,8 +35,25 @@ function shareObject(previous: PlainObject, next: PlainObject, depth: number): P
   let unchanged = names.length === Object.keys(previous).length;
   const result: PlainObject = {};
   for (const name of names) {
-    result[name] = share(previous[name], next[name], depth);
-    unchanged &&= Object.hasOwn(previous, name) && Object.is(result[name], previous[name]);
+    // Inherited properties are not data. Data from JSON may name one, such as "__proto__".
+    const isKnown = Object.hasOwn(previous, name);
+    const shared = isKnown ? share(previous[name], next[name], depth) : next[name];
+    setOwn(result, name, shared);
+    unchanged &&= isKnown && Object.is(shared, previous[name]);
   }
   return unchanged ? previous : result;
+}
+
+/** Like `target[name] = value`, which would take "__proto__" for the prototype. */
+function setOwn(target: PlainObject, name: string, value: unknown): void {
+  if (name === '__proto__') {
+    Object.defineProperty(target, name, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  } else {
+    target[name] = value;
+  }
 }

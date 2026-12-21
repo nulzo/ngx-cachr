@@ -8,7 +8,9 @@ const DAY = 24 * HOUR;
 /** Such as `12ms`, `1.5s`, `3m` or `2d`. */
 export function formatDuration(ms: number): string {
   if (ms === Infinity) return 'forever';
-  if (ms < SECOND) return `${Math.round(ms)}ms`;
+  if (Math.round(ms) < SECOND) return `${Math.round(ms)}ms`;
+  // What rounds to a thousand milliseconds is a second.
+  if (ms < SECOND) return '1s';
   if (ms < 10 * SECOND) return `${Math.floor(ms / 100) / 10}s`;
   if (ms < MINUTE) return `${Math.floor(ms / SECOND)}s`;
   if (ms < HOUR) return `${Math.floor(ms / MINUTE)}m`;

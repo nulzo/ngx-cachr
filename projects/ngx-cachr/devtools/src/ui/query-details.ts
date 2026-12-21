@@ -28,7 +28,12 @@ export class QueryDetails {
 
   protected readonly state = computed(() => this.query().state);
   protected readonly status = computed(() => queryStatus(this.query()));
-  protected readonly error = computed(() => this.state().error ?? this.state().failureReason);
+  /** Wrapped, because anything can be thrown: also `0`, `''` or `undefined`. */
+  protected readonly failure = computed(() => {
+    const { status, error, failureCount, failureReason } = this.state();
+    if (status === 'error') return { reason: error };
+    return failureCount > 0 ? { reason: failureReason } : undefined;
+  });
   protected readonly simulation = computed(() => this.actions.simulationOf(this.query()));
   protected readonly canCancel = computed(
     () => this.state().fetchStatus !== 'idle' && !this.simulation(),

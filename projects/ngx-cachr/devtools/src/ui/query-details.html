@@ -6,7 +6,8 @@
   <dl class="facts">
     <dt>Updated</dt>
     <dd>
-      @if (state().dataUpdatedAt; as updatedAt) {
+      @let updatedAt = state().dataUpdatedAt;
+      @if (updatedAt !== undefined) {
         {{ updatedAt | date: 'mediumTime' }}, {{ age(updatedAt) }}
       } @else {
         never
@@ -76,8 +77,8 @@
   </div>
 </section>
 
-@if (error(); as error) {
-  <cachr-value-section heading="Error" [value]="error" />
+@if (failure(); as failure) {
+  <cachr-value-section heading="Error" [value]="failure.reason" />
 }
 @if (state().dataUpdatedAt !== undefined) {
   <cachr-value-section

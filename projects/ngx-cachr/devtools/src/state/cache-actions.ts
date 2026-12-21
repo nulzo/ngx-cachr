@@ -99,8 +99,13 @@ export class CacheActions {
     const before = this.#simulations().get(query.hash)?.before;
     if (!before) return;
     this.cancel(query);
-    if (before.dataUpdatedAt === undefined) this.reset(query);
-    else this.#client.setData(query.key, () => before.data, { updatedAt: before.dataUpdatedAt });
+    if (before.dataUpdatedAt === undefined) {
+      this.reset(query);
+      return;
+    }
+    this.#client.setData(query.key, () => before.data, { updatedAt: before.dataUpdatedAt });
+    // A write makes the data fresh, also if it had been marked stale.
+    if (before.isInvalidated) void this.#client.invalidate(only(query));
   }
 
   #setSimulation(hash: string, simulation: ActiveSimulation | undefined): void {

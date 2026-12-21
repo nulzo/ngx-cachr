@@ -22,21 +22,30 @@ function toParts(key: CacheKey): readonly unknown[] {
 
 function canonicalize(part: unknown): unknown {
   if (part === null || part === undefined) return null;
-  if (typeof part === 'string' || typeof part === 'number' || typeof part === 'boolean')
-    return part;
-  if (part instanceof Date) return part.toJSON();
+  if (typeof part === 'string' || typeof part === 'boolean') return part;
+  // JSON writes a number or a date without a value as `null`, which is another key.
+  if (typeof part === 'number' && Number.isFinite(part)) return part;
+  if (part instanceof Date && Number.isFinite(part.getTime())) return part.toJSON();
   if (Array.isArray(part)) return part.map(canonicalize);
   if (isPlainObject(part)) {
-    const sorted: Record<string, unknown> = {};
-    for (const name of Object.keys(part).sort()) {
-      if (part[name] !== undefined) sorted[name] = canonicalize(part[name]);
-    }
-    return sorted;
+    // Not assigned one by one, because that would take "__proto__" for the prototype.
+    return Object.fromEntries(
+      Object.keys(part)
+        .sort()
+        .filter((name) => part[name] !== undefined)
+        .map((name) => [name, canonicalize(part[name])]),
+    );
   }
   throw new TypeError(
-    `Unsupported value in a cache key: ${Object.prototype.toString.call(part)}. ` +
-      'Use strings, numbers, booleans, null, dates, arrays and plain objects.',
+    `Unsupported value in a cache key: ${nameOf(part)}. ` +
+      'Use strings, finite numbers, booleans, null, valid dates, arrays and plain objects.',
   );
+}
+
+function nameOf(part: unknown): string {
+  return typeof part === 'number' || part instanceof Date
+    ? String(part)
+    : Object.prototype.toString.call(part);
 }
 
 function contains(whole: unknown, part: unknown): boolean {

@@ -73,6 +73,9 @@ const NEVER_ABORTED = new AbortController().signal;
 
 type Update<T, V> = (type: MutationTransition, changes: Partial<MutationState<T, V>>) => void;
 
+/** Says whether a mutation is at work, as opposed to waiting for the network or for its turn. */
+type SetWorking = (isWorking: boolean) => void;
+
 /** Runs changes, and tracks the latest one. */
 export class Mutation<T, V = void, C = unknown> {
   readonly state: Signal<MutationState<T, V>>;
@@ -115,11 +118,21 @@ export class Mutation<T, V = void, C = unknown> {
     };
     update('start', { status: 'pending', variables });
 
-    const done = environment.trackPending();
+    // Waiting may take forever, so only work counts as pending. Server rendering waits for that.
+    let release: (() => void) | undefined;
+    const setWorking: SetWorking = (isWorking) => {
+      if (isWorking) {
+        release ??= environment.trackPending();
+      } else {
+        release?.();
+        release = undefined;
+      }
+    };
+    setWorking(true);
     let context: C | undefined;
     try {
       context = await options.onMutate?.(variables);
-      const data = await this.#attempt(variables, update);
+      const data = await this.#attempt(variables, update, setWorking);
       await options.onSuccess?.(data, variables, context as C);
       await this.#guard(() => options.onSettled?.(data, null, variables, context));
       update('success', { status: 'success', data });
@@ -130,15 +143,16 @@ export class Mutation<T, V = void, C = unknown> {
       update('error', { status: 'error', error });
       throw error;
     } finally {
-      done();
+      setWorking(false);
     }
   }
 
-  #attempt(variables: V, update: Update<T, V>): Promise<T> {
+  #attempt(variables: V, update: Update<T, V>, setWorking: SetWorking): Promise<T> {
     const { environment, defaults, mutationQueue } = this.#client;
     const options = this.#options;
-    const attempt = (): Promise<T> =>
-      runWithRetry(() => options.mutator(variables), {
+    const attempt = (): Promise<T> => {
+      setWorking(true);
+      return runWithRetry(() => options.mutator(variables), {
         policy: resolvePolicy(options, { ...defaults, retry: false }),
         signal: NEVER_ABORTED,
         environment,
@@ -148,14 +162,20 @@ export class Mutation<T, V = void, C = unknown> {
             update('failure', { failureCount });
           },
           onPause: () => {
+            setWorking(false);
             update('pause', { isPaused: true });
           },
           onResume: () => {
+            setWorking(true);
             update('resume', { isPaused: false });
           },
         },
       });
-    return options.scope === undefined ? attempt() : mutationQueue.run(options.scope, attempt);
+    };
+    if (options.scope === undefined) return attempt();
+    // Those ahead in the queue may be waiting for the network.
+    if (mutationQueue.isBusy(options.scope)) setWorking(false);
+    return mutationQueue.run(options.scope, attempt);
   }
 
   /** Runs a callback whose own failure must not change the outcome. */
