@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">CachrConfig</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#debug">debug</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#defaults">defaults</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="ngx-cachr.QueryPolicy.html" class="tsd-signature-type tsd-kind-interface">QueryPolicy</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxentries">maxEntries</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#persistence">persistence</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">maxAge</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">maxEntries</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#prefix">prefix</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#version">version</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L5">src/lib/angular/config.ts:5</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L5">src/lib/angular/config.ts:5</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -40,21 +40,21 @@
 <div class="tsd-comment tsd-typography"><p>Log every cache change with <code>console.debug</code>. Default: <code>false</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L16">src/lib/angular/config.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L16">src/lib/angular/config.ts:16</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="defaults"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>defaults</span><a href="#defaults" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">defaults</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="ngx-cachr.QueryPolicy.html" class="tsd-signature-type tsd-kind-interface">QueryPolicy</a><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Policy for queries that do not set their own.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L19">src/lib/angular/config.ts:19</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L19">src/lib/angular/config.ts:19</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="maxentries"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>max<wbr/>Entries</span><a href="#maxentries" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">maxEntries</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>How many unused entries to keep in memory, least recently used first out. Default: 1000.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L13">src/lib/angular/config.ts:13</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L13">src/lib/angular/config.ts:13</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="persistence"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>persistence</span><a href="#persistence" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">persistence</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">maxAge</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">maxEntries</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span></div>
@@ -72,21 +72,21 @@
 <div class="tsd-comment tsd-typography"><p>How many entries to persist per storage. Default: 100.</p>
 </div></li></ul></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L22">src/lib/angular/config.ts:22</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L22">src/lib/angular/config.ts:22</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="prefix"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>prefix</span><a href="#prefix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">prefix</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Separates persisted data from other applications on the same origin. Default: <code>ngx-cachr:</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L7">src/lib/angular/config.ts:7</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L7">src/lib/angular/config.ts:7</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="version"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>version</span><a href="#version" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">version</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Change this when the shape of your data changes, to discard what is persisted. Default: 1.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/angular/config.ts#L10">src/lib/angular/config.ts:10</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/angular/config.ts#L10">src/lib/angular/config.ts:10</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

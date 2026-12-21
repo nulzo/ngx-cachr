@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">QueryPolicy</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#gctime">gcTime</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#networkmode">networkMode</a><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.NetworkMode.html" class="tsd-signature-type tsd-kind-type-alias">NetworkMode</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#refetchonfocus">refetchOnFocus</a><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.RefetchCondition.html" class="tsd-signature-type tsd-kind-type-alias">RefetchCondition</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#refetchonreconnect">refetchOnReconnect</a><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.RefetchCondition.html" class="tsd-signature-type tsd-kind-type-alias">RefetchCondition</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retry">retry</a><span class="tsd-signature-symbol">:</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">boolean</span><br/>        <span class="tsd-signature-symbol">|</span> (<span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">failureCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span>)<span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#retrydelay">retryDelay</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> (<span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">failureCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span>)<span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#staletime">staleTime</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#storage">storage</a><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.StorageKind.html" class="tsd-signature-type tsd-kind-type-alias">StorageKind</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#strategy">strategy</a><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.CacheStrategy.html" class="tsd-signature-type tsd-kind-type-alias">CacheStrategy</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#structuralsharing">structuralSharing</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L49">src/lib/core/types.ts:49</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L49">src/lib/core/types.ts:49</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -44,28 +44,28 @@
 <div class="tsd-comment tsd-typography"><p>How long unused data stays in memory, in milliseconds. Default: 5 minutes.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L54">src/lib/core/types.ts:54</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L54">src/lib/core/types.ts:54</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="networkmode"><span>network<wbr/>Mode</span><a href="#networkmode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">networkMode</span><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.NetworkMode.html" class="tsd-signature-type tsd-kind-type-alias">NetworkMode</a></div>
 <div class="tsd-comment tsd-typography"><p>What to do without a network connection. Default: <code>online</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L69">src/lib/core/types.ts:69</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L69">src/lib/core/types.ts:69</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="refetchonfocus"><span>refetch<wbr/>On<wbr/>Focus</span><a href="#refetchonfocus" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">refetchOnFocus</span><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.RefetchCondition.html" class="tsd-signature-type tsd-kind-type-alias">RefetchCondition</a></div>
 <div class="tsd-comment tsd-typography"><p>Refetch when the page becomes visible again. Default: <code>true</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L72">src/lib/core/types.ts:72</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L72">src/lib/core/types.ts:72</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="refetchonreconnect"><span>refetch<wbr/>On<wbr/>Reconnect</span><a href="#refetchonreconnect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">refetchOnReconnect</span><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.RefetchCondition.html" class="tsd-signature-type tsd-kind-type-alias">RefetchCondition</a></div>
 <div class="tsd-comment tsd-typography"><p>Refetch when the network connection returns. Default: <code>true</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L75">src/lib/core/types.ts:75</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L75">src/lib/core/types.ts:75</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retry"><span>retry</span><a href="#retry" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retry</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> (<span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">failureCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span>)</div>
@@ -73,42 +73,42 @@
 that receives the number of earlier failures (starting at 0) and the error. Default: 3.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L63">src/lib/core/types.ts:63</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L63">src/lib/core/types.ts:63</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="retrydelay"><span>retry<wbr/>Delay</span><a href="#retrydelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">retryDelay</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> (<span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">failureCount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">number</span>)</div>
 <div class="tsd-comment tsd-typography"><p>Milliseconds to wait before a retry. Default: 1s, 2s, 4s, ... up to 30s.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L66">src/lib/core/types.ts:66</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L66">src/lib/core/types.ts:66</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="staletime"><span>stale<wbr/>Time</span><a href="#staletime" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">staleTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>How long data counts as fresh, in milliseconds. Fresh data is not refetched. Default: 5 minutes.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L51">src/lib/core/types.ts:51</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L51">src/lib/core/types.ts:51</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="storage"><span>storage</span><a href="#storage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">storage</span><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.StorageKind.html" class="tsd-signature-type tsd-kind-type-alias">StorageKind</a></div>
 <div class="tsd-comment tsd-typography"><p>Where to keep the data. Default: <code>memory</code>. Do not persist secrets.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L78">src/lib/core/types.ts:78</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L78">src/lib/core/types.ts:78</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="strategy"><span>strategy</span><a href="#strategy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">strategy</span><span class="tsd-signature-symbol">:</span> <a href="../types/ngx-cachr.CacheStrategy.html" class="tsd-signature-type tsd-kind-type-alias">CacheStrategy</a></div>
 <div class="tsd-comment tsd-typography"><p>How to use data that is already cached. Default: <code>swr</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L57">src/lib/core/types.ts:57</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L57">src/lib/core/types.ts:57</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="structuralsharing"><span>structural<wbr/>Sharing</span><a href="#structuralsharing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">structuralSharing</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Keep the references of parts that did not change when new data arrives. Default: <code>true</code>.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/dafab650b545a3b32b3406019ef9a31d8332c76e/projects/ngx-cachr/src/lib/core/types.ts#L81">src/lib/core/types.ts:81</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/nulzo/ngx-cachr/blob/846fe74e60f345e85363e6297bda4683cce4b8b7/projects/ngx-cachr/src/lib/core/types.ts#L81">src/lib/core/types.ts:81</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
