@@ -1,0 +1,143 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>CHANGELOG | ngx-cachr</title><meta name="description" content="Documentation for ngx-cachr"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script defer src="../assets/custom.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">ngx-cachr</a>
+<div id="tsd-toolbar-links"><a href="https://github.com/nulzo/ngx-cachr">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="" aria-current="page">CHANGELOG</a></li></ul></div>
+<div class="tsd-panel tsd-typography"><h1 id="changelog" class="tsd-anchor-link">Changelog<a href="#changelog" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
+<h2 id="100" class="tsd-anchor-link">1.0.0<a href="#100" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The core was rewritten. Each key now has one shared entry that all resources observe, instead of a private copy per resource.</p>
+<h3 id="breaking-changes" class="tsd-anchor-link">Breaking changes<a href="#breaking-changes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<table>
+<thead>
+<tr>
+<th>0.x</th>
+<th>1.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything is written to <code>localStorage</code></td>
+<td>Memory only. Set <code>storage: 'local'</code>, per resource or in <code>defaults</code></td>
+</tr>
+<tr>
+<td><code>provideNgxCachr({ defaultTtl })</code></td>
+<td><code>provideNgxCachr({ defaults: { staleTime } })</code></td>
+</tr>
+<tr>
+<td><code>provideNgxCachr({ defaultStrategy })</code></td>
+<td><code>provideNgxCachr({ defaults: { strategy } })</code></td>
+</tr>
+<tr>
+<td><code>provideNgxCachr({ memory: { maxEntries }})</code></td>
+<td><code>provideNgxCachr({ maxEntries })</code>, now counting unused entries only</td>
+</tr>
+<tr>
+<td><code>storage.excludeSecure</code> (had no effect)</td>
+<td>Removed. Memory-only data is never persisted</td>
+</tr>
+<tr>
+<td><code>inject(NgxCachrService)</code></td>
+<td><code>inject(CacheClient)</code></td>
+</tr>
+<tr>
+<td><code>service.get(options, callback)</code></td>
+<td><code>client.fetch(options)</code></td>
+</tr>
+<tr>
+<td><code>service.set(key, data, ttl)</code></td>
+<td><code>client.setData(key, data)</code></td>
+</tr>
+<tr>
+<td><code>service.invalidate(key)</code> deletes one entry</td>
+<td><code>client.invalidate(key)</code> refetches all entries that start with <code>key</code></td>
+</tr>
+<tr>
+<td><code>service.getDebugSnapshot()</code></td>
+<td><code>client.snapshot()</code></td>
+</tr>
+<tr>
+<td><code>CACHE_CONFIG</code>, <code>CacheDriver</code>, <code>CacheEntry</code></td>
+<td>Removed from the public API</td>
+</tr>
+</tbody>
+</table>
+<p>Behaviour that changed without a new name:</p>
+<ul>
+<li>Failed loads are retried 3 times before <code>error</code> is set. Use <code>retry: false</code> for the old behaviour.</li>
+<li><code>invalidate()</code> keeps showing the old data while it refetches, with status <code>revalidating</code> instead of <code>loading</code>.</li>
+<li>After a key change, <code>data</code> is <code>undefined</code> until the new key has data.</li>
+<li>Stale data in use is refetched when the page becomes visible or the connection returns. Use <code>refetchOnFocus: false</code> and <code>refetchOnReconnect: false</code> for the old behaviour.</li>
+<li>Data persisted by 0.x is deleted when the storage is first opened.</li>
+</ul>
+<h3 id="deprecated" class="tsd-anchor-link">Deprecated<a href="#deprecated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul>
+<li><code>cachedResource</code> still works, but <code>injectQuery</code> replaces it. <code>ttl</code> is called <code>staleTime</code> there. Instead of <code>mutate</code> and <code>invalidate</code>, use <code>setData</code> and <code>invalidate</code> of <code>CacheClient</code>.</li>
+</ul>
+<h3 id="added" class="tsd-anchor-link">Added<a href="#added" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul>
+<li><code>injectQuery</code>, with <code>enabled</code>, <code>placeholder</code> and everything <code>cachedResource</code> can do.</li>
+<li><code>injectMutation</code>, with callbacks for optimistic updates, retries, and scopes to run mutations in order.</li>
+<li><code>injectInfiniteQuery</code>, for lists that load page by page.</li>
+<li><code>queryOptions</code>, to describe a query once and share it.</li>
+<li>Refetching when the page becomes visible, when the connection returns, and on a timer.</li>
+<li><code>CacheClient</code>, to fetch, read, write, invalidate, cancel, remove and clear entries from anywhere.</li>
+<li>Cancellation through <code>abortSignal</code>, retries with backoff, offline pausing and garbage collection.</li>
+<li>Invalidation by key prefix and by tag.</li>
+<li>Structured keys with objects, dates, booleans and <code>null</code>.</li>
+<li><code>mutate()</code> accepts a function of the previous data.</li>
+<li>Structural sharing, so that unchanged data does not trigger updates.</li>
+<li>Developer tools in <code>ngx-cachr/devtools</code>: <code>provideNgxCachrDevtools()</code> adds them to development builds, and <code>&lt;ngx-cachr-devtools-panel&gt;</code> puts them anywhere.</li>
+<li><code>client.mutations</code>, to observe the mutations of the application, and a <code>name</code> for mutations.</li>
+<li><code>client.snapshot()</code> also tells whether an entry is active and stale, and which options apply to it.</li>
+<li>An <code>observers</code> event, when components start or stop using an entry.</li>
+<li><code>setData(key, data, { updatedAt })</code>, to write data with its original time.</li>
+<li>Support for Angular 22.</li>
+</ul>
+<h3 id="fixed" class="tsd-anchor-link">Fixed<a href="#fixed" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul>
+<li><code>mutate()</code> wrote data to disk that was marked <code>storage: 'memory'</code>.</li>
+<li>A result could be stored under the wrong key when a signal changed at the same time.</li>
+<li>Keys such as <code>['a', 'b']</code> and <code>['a:b']</code> shared an entry, and a key named <code>version</code> broke the cache.</li>
+<li><code>error</code> and <code>status</code> could stay on an outdated value after a retry or a key change.</li>
+<li>A late response could overwrite an optimistic update.</li>
+<li><code>network-first</code> did not fall back to cached data, and <code>storage: 'session'</code> used <code>localStorage</code>.</li>
+<li><code>debug</code> and <code>tags</code> had no effect.</li>
+<li>Blocked storage and malformed entries caused errors.</li>
+<li>Persisted data grew without limit.</li>
+<li>Server rendering did not wait for loaders.</li>
+</ul>
+</div></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#changelog"><span>Changelog</span></a>
+<ul>
+<li><a href="#100"><span>1.0.0</span></a></li>
+<li>
+<ul>
+<li><a href="#breaking-changes"><span>Breaking changes</span></a></li>
+<li><a href="#deprecated"><span>Deprecated</span></a></li>
+<li><a href="#added"><span>Added</span></a></li>
+<li><a href="#fixed"><span>Fixed</span></a></li></ul></li></ul></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/nulzo/ngx-cachr" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../modules.html">ngx-cachr</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>

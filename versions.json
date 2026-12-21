@@ -1,9 +1,13 @@
 {
-  "latest": "v0.1",
+  "latest": "v1.0",
   "versions": [
     {
       "name": "next",
       "path": "next"
+    },
+    {
+      "name": "1.0",
+      "path": "v1.0"
     },
     {
       "name": "0.1",
