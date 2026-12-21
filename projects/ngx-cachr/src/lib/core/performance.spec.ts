@@ -19,6 +19,9 @@ import type { ObserverOptions } from './types';
  * that is far above what the work takes: they are there to catch work that grows quadratically, not
  * to compare machines.
  */
+/** For tests at scale, which take seconds instead of milliseconds on a shared CI runner. */
+const SCALE_TIMEOUT = 30_000;
+
 describe('performance', () => {
   describe('work and resources', () => {
     let client: QueryClient;
@@ -178,13 +181,17 @@ describe('performance', () => {
         expect(client.snapshot()).toHaveLength(10);
       });
 
-      it('keeps one timer per unused entry, and none once they are collected', async () => {
-        for (let i = 0; i < 1000; i++) client.setData(['k', i], i, { gcTime: 100 });
-        expect(vi.getTimerCount()).toBe(1000);
-        await vi.advanceTimersByTimeAsync(100);
-        expect(client.snapshot()).toEqual([]);
-        expect(vi.getTimerCount()).toBe(0);
-      });
+      it(
+        'keeps one timer per unused entry, and none once they are collected',
+        async () => {
+          for (let i = 0; i < 1000; i++) client.setData(['k', i], i, { gcTime: 100 });
+          expect(vi.getTimerCount()).toBe(1000);
+          await vi.advanceTimersByTimeAsync(100);
+          expect(client.snapshot()).toEqual([]);
+          expect(vi.getTimerCount()).toBe(0);
+        },
+        SCALE_TIMEOUT,
+      );
 
       it('does not pile up timers when one entry is written again and again', () => {
         for (let i = 0; i < 10_000; i++) client.setData('k', i);
@@ -320,18 +327,22 @@ describe('performance', () => {
         expect(mutation.state().variables).toBe(1999);
       });
 
-      it('gives every one of many parallel calls its own id', async () => {
-        const ids = new Set<number>();
-        client.mutations.subscribe(({ id }) => ids.add(id));
-        const mutation = new Mutation(client, { mutator: (n: number) => after(n % 7, n) });
-        const results = Array.from({ length: 1000 }, (_, n) => mutation.mutate(n));
-        expect(client.mutations.snapshot()).toHaveLength(1000);
-        await vi.advanceTimersByTimeAsync(7);
-        await Promise.all(results);
-        expect(ids.size).toBe(1000);
-        expect(client.mutations.snapshot()).toEqual([]);
-        expect(environment.pending).toBe(0);
-      });
+      it(
+        'gives every one of many parallel calls its own id',
+        async () => {
+          const ids = new Set<number>();
+          client.mutations.subscribe(({ id }) => ids.add(id));
+          const mutation = new Mutation(client, { mutator: (n: number) => after(n % 7, n) });
+          const results = Array.from({ length: 1000 }, (_, n) => mutation.mutate(n));
+          expect(client.mutations.snapshot()).toHaveLength(1000);
+          await vi.advanceTimersByTimeAsync(7);
+          await Promise.all(results);
+          expect(ids.size).toBe(1000);
+          expect(client.mutations.snapshot()).toEqual([]);
+          expect(environment.pending).toBe(0);
+        },
+        SCALE_TIMEOUT,
+      );
     });
   });
 

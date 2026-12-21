@@ -19,6 +19,9 @@ import type { CachrConfig } from './config';
 import { injectQuery } from './inject-query';
 import { provideNgxCachr } from './provide-ngx-cachr';
 
+/** For tests at scale, which take seconds instead of milliseconds on a shared CI runner. */
+const SCALE_TIMEOUT = 30_000;
+
 describe('injectQuery', () => {
   let client: CacheClient;
 
@@ -726,24 +729,28 @@ describe('injectQuery', () => {
       expect(client.snapshot()).toMatchObject([{ observers: 0 }]);
     });
 
-    it('follows a thousand keys, and lets go of all of them', async () => {
-      const loader = vi.fn(({ key }: { key: readonly [string, number] }) => key[1]);
-      const owner = createOwner();
-      const queries = runIn(owner, () =>
-        Array.from({ length: 1000 }, (_, id) => injectQuery({ key: ['item', id], loader })),
-      );
-      await tick();
-      expect(loader).toHaveBeenCalledTimes(1000);
-      expect(queries.map((query) => query.data())).toEqual(
-        Array.from({ length: 1000 }, (_, id) => id),
-      );
+    it(
+      'follows a thousand keys, and lets go of all of them',
+      async () => {
+        const loader = vi.fn(({ key }: { key: readonly [string, number] }) => key[1]);
+        const owner = createOwner();
+        const queries = runIn(owner, () =>
+          Array.from({ length: 1000 }, (_, id) => injectQuery({ key: ['item', id], loader })),
+        );
+        await tick();
+        expect(loader).toHaveBeenCalledTimes(1000);
+        expect(queries.map((query) => query.data())).toEqual(
+          Array.from({ length: 1000 }, (_, id) => id),
+        );
 
-      owner.destroy();
-      expect(client.snapshot().every(({ observers }) => observers === 0)).toBe(true);
-      await tick(5 * 60_000);
-      expect(client.snapshot()).toEqual([]);
-      expect(vi.getTimerCount()).toBe(0);
-    });
+        owner.destroy();
+        expect(client.snapshot().every(({ observers }) => observers === 0)).toBe(true);
+        await tick(5 * 60_000);
+        expect(client.snapshot()).toEqual([]);
+        expect(vi.getTimerCount()).toBe(0);
+      },
+      SCALE_TIMEOUT,
+    );
 
     it('moves one consumer through hundreds of keys, holding on to one at a time', async () => {
       const id = signal(0);

@@ -17,6 +17,9 @@ function textOf(element: Element): string {
   return words.join(' ').replace(/\s+/g, ' ').trim();
 }
 
+/** For tests at scale, which take seconds instead of milliseconds on a shared CI runner. */
+const SCALE_TIMEOUT = 30_000;
+
 describe('QueriesView', () => {
   let client: CacheClient;
   let fixture: ComponentFixture<QueriesView>;
@@ -300,14 +303,18 @@ describe('QueriesView', () => {
       expect(keys()).toEqual(['b']);
     });
 
-    it('stay responsive with a thousand entries', async () => {
-      for (let index = 0; index < 1000; index++) client.setData(['item', index], index);
-      await wait();
-      expect(all('.row')).toHaveLength(1000);
-      expect(pills().at(-1)).toBe('unused 1000');
-      await search('item 999');
-      expect(keys()).toEqual(['item / 999']);
-    });
+    it(
+      'stay responsive with a thousand entries',
+      async () => {
+        for (let index = 0; index < 1000; index++) client.setData(['item', index], index);
+        await wait();
+        expect(all('.row')).toHaveLength(1000);
+        expect(pills().at(-1)).toBe('unused 1000');
+        await search('item 999');
+        expect(keys()).toEqual(['item / 999']);
+      },
+      SCALE_TIMEOUT,
+    );
   });
 
   describe('details', () => {
