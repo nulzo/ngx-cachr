@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-alpha.0 (unreleased)
+## 1.0.0
 
 The core was rewritten. Each key now has one shared entry that all resources observe, instead of a private copy per resource.
 
