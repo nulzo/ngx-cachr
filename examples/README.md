@@ -1,3 +1,4 @@
 # Examples
 
-Collection of angular applications that utilize the ngx-cachr library.
+- [gallery](./gallery): small, focused examples of every feature, including the developer tools. They are part of the documentation and tested with the library.
+- [pokemon-api](./pokemon-api): a complete application. It uses version 0.0.1, whose API has changed since.

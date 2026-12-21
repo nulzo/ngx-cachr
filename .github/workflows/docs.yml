@@ -1,41 +1,58 @@
-name: Generate and Publish Docs
+name: Publish docs
 
+# The site keeps one folder for every version. A push to main updates next/. A release tag
+# updates the folder of its minor version, and latest/ with it when it is the newest release.
+# CONTRIBUTING.md describes the layout.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    # Releases only. A pre-release such as v1.0.0-rc.1 has no folder: next/ documents it.
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      adopt:
+        description: The release that the documentation at the root of the site describes, for example 0.1.1. It moves into the folder of that version.
+        required: true
 
 permissions:
   contents: write
 
+# Deploys of one branch or tag wait for each other. Deploys of different ones may overlap,
+# which scripts/docs-site/deploy.sh resolves.
+concurrency:
+  group: docs-${{ github.ref }}
+
 jobs:
-  deploy:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
+          node-version: 22
+          cache: npm
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Check out the published site
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
 
-      - name: Build Documentation
-        run: npm run docs:build
-
-      - name: Copy Docs to Root
+      - name: Build and publish the documentation
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'next' }}
         run: |
-          # Copy the contents of the nested docs directory to the root docs directory
-          cp -r ./docs/ngx-cachr/0.0.0/* ./docs/
-          # Remove the nested directory structure
-          rm -rf ./docs/ngx-cachr
+          npm ci
+          npm run docs:build
+          bash scripts/docs-site/deploy.sh site "deploy: $VERSION from $GITHUB_SHA" \
+            node scripts/docs-site/publish.mjs --site site --build generated-docs --version "$VERSION"
 
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
+      - name: File the documentation at the root under its version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.adopt }}
+        run: |
+          bash scripts/docs-site/deploy.sh site "deploy: move the documentation at the root to $VERSION" \
+            node scripts/docs-site/adopt.mjs --site site --version "$VERSION"

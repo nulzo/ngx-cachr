@@ -1,0 +1,74 @@
+<div class="toolbar">
+  <label class="field search">
+    <cachr-icon name="search" />
+    <input
+      #searchField
+      type="search"
+      placeholder="Filter by key or tag"
+      aria-label="Filter by key or tag"
+      (input)="search.set(searchField.value)"
+    />
+  </label>
+  <select #order class="field" aria-label="Sort" (change)="sort(order.value)">
+    <option value="key">Sort by key</option>
+    <option value="status">Sort by status</option>
+    <option value="updated">Latest first</option>
+  </select>
+  <button type="button" class="button" [disabled]="isEmpty()" (click)="actions.invalidateAll()">
+    <cachr-icon name="refresh" /> Refetch all
+  </button>
+  <button type="button" class="button" [disabled]="isEmpty()" (click)="actions.clear()">
+    <cachr-icon name="clear" /> Clear cache
+  </button>
+</div>
+
+<div class="statuses" role="group" aria-label="Filter by status">
+  @for (item of statuses(); track item.status) {
+    <button
+      type="button"
+      class="pill"
+      [class.none]="!item.count"
+      [attr.data-status]="item.status"
+      [attr.aria-pressed]="statusFilter().includes(item.status)"
+      (click)="toggleStatus(item.status)"
+    >
+      <cachr-status [status]="item.status" />
+      <span class="count numeric">{{ item.count }}</span>
+    </button>
+  }
+</div>
+
+<div class="split" [class.open]="selectedQuery()">
+  <ul cachrArrowKeys>
+    @for (row of rows(); track row.query.hash) {
+      <li>
+        <button
+          type="button"
+          class="row"
+          [attr.data-status]="row.status"
+          [attr.aria-current]="row.query.hash === selected() || null"
+          (click)="selected.set(row.query.hash)"
+        >
+          <cachr-status class="sr-only" [status]="row.status" />
+          <cachr-query-key class="truncate" [key]="row.query.key" />
+          <span class="freshness" title="Time until stale">
+            <span [style.scale]="row.freshness + ' 1'"></span>
+          </span>
+          <span class="age muted numeric">{{ row.age }}</span>
+          <span class="users numeric" title="Consumers">{{ row.query.observers }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="hint">
+        {{
+          isEmpty()
+            ? 'The cache is empty. Queries appear here as soon as the application uses them.'
+            : 'No query matches the filter.'
+        }}
+      </li>
+    }
+  </ul>
+  @if (selectedQuery(); as query) {
+    <cachr-query-details class="details" [query]="query" />
+  }
+</div>

@@ -8,9 +8,7 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "paths": {
-      "ngx-cachr": [
-        "./dist/ngx-cachr"
-      ]
+      "ngx-cachr": ["./dist/ngx-cachr"]
     },
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
@@ -28,6 +26,12 @@
   },
   "files": [],
   "references": [
+    {
+      "path": "./examples/gallery/tsconfig.app.json"
+    },
+    {
+      "path": "./examples/gallery/tsconfig.spec.json"
+    },
     {
       "path": "./projects/ngx-cachr/tsconfig.lib.json"
     },

@@ -1,0 +1,102 @@
+aside,
+.launcher {
+  position: fixed;
+  z-index: 2147483647;
+}
+
+aside {
+  background: var(--bg);
+  box-shadow: 0 0 32px rgb(0 0 0 / 0.3);
+}
+
+.bottom {
+  border-top: 1px solid var(--line-strong);
+  height: min(var(--size), 90vh);
+  inset: auto 0 0;
+}
+
+.right {
+  border-left: 1px solid var(--line-strong);
+  inset: 0 0 0 auto;
+  width: min(var(--size), 95vw);
+}
+
+.handle {
+  position: absolute;
+  touch-action: none;
+  transition: background-color 0.12s;
+  z-index: 2;
+}
+
+.handle:hover,
+.handle:active,
+.handle:focus-visible {
+  background: var(--fetching-solid);
+  outline: 0;
+}
+
+.bottom .handle {
+  cursor: ns-resize;
+  height: 5px;
+  inset: -3px 0 auto;
+}
+
+.right .handle {
+  cursor: ew-resize;
+  inset: 0 auto 0 -3px;
+  width: 5px;
+}
+
+.launcher {
+  background: var(--accent);
+  border: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 6px 18px rgb(46 100 250 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  color: #fff;
+  display: grid;
+  height: 48px;
+  place-items: center;
+  width: 48px;
+}
+
+.launcher cachr-icon {
+  scale: 1.4;
+}
+
+.launcher:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .launcher {
+    transition:
+      scale 0.15s,
+      box-shadow 0.15s;
+  }
+
+  .launcher:hover {
+    box-shadow:
+      0 8px 24px rgb(46 100 250 / 0.55),
+      inset 0 0 0 1px rgb(255 255 255 / 0.18);
+    scale: 1.08;
+  }
+}
+
+.top-left {
+  inset: 16px auto auto 16px;
+}
+
+.top-right {
+  inset: 16px 16px auto auto;
+}
+
+.bottom-left {
+  inset: auto auto 16px 16px;
+}
+
+.bottom-right {
+  inset: auto 16px 16px auto;
+}

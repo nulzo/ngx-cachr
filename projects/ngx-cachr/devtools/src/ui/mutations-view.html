@@ -1,0 +1,71 @@
+<div class="toolbar">
+  <span class="muted">Newest first</span>
+  <span class="spacer"></span>
+  <button
+    type="button"
+    class="button"
+    [disabled]="!mutations().length"
+    (click)="monitor.clearMutations()"
+  >
+    <cachr-icon name="clear" /> Clear finished
+  </button>
+</div>
+
+<div class="split" [class.open]="selectedMutation()">
+  <ul cachrArrowKeys>
+    @for (row of rows(); track row.mutation.id) {
+      @let mutation = row.mutation;
+      <li>
+        <button
+          type="button"
+          class="row"
+          [attr.data-status]="status(mutation)"
+          [attr.aria-current]="mutation.id === selected() || null"
+          (click)="selected.set(mutation.id)"
+        >
+          <cachr-status class="pill" [status]="status(mutation)" />
+          <span class="mono truncate">
+            {{ name(mutation) }}
+            <span class="muted">{{ row.variables }}</span>
+          </span>
+          <span class="muted numeric">{{ age(mutation) }}</span>
+          <span class="duration muted numeric">{{ duration(mutation) }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="hint">No mutations yet. They appear here as soon as the application runs one.</li>
+    }
+  </ul>
+
+  @if (selectedMutation(); as mutation) {
+    <div class="details">
+      <section class="section">
+        <div class="heading">
+          <h2 class="title mono">{{ name(mutation) }}</h2>
+          <cachr-status class="pill" [status]="status(mutation)" />
+        </div>
+        <dl class="facts">
+          <dt>Started</dt>
+          <dd>{{ mutation.startedAt | date: 'mediumTime' }}, {{ age(mutation) }}</dd>
+          <dt>Duration</dt>
+          <dd>{{ duration(mutation) }}</dd>
+          @if (mutation.scope) {
+            <dt>Scope</dt>
+            <dd>{{ mutation.scope }}</dd>
+          }
+          @if (mutation.state.failureCount) {
+            <dt>Retried attempts</dt>
+            <dd>{{ mutation.state.failureCount }}</dd>
+          }
+        </dl>
+      </section>
+      @if (mutation.state.status === 'error') {
+        <cachr-value-section heading="Error" [value]="mutation.state.error" />
+      }
+      <cachr-value-section heading="Variables" [value]="mutation.state.variables" />
+      @if (mutation.state.status === 'success') {
+        <cachr-value-section heading="Result" [value]="mutation.state.data" />
+      }
+    </div>
+  }
+</div>

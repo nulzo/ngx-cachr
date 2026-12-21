@@ -1,277 +1,199 @@
-import { InjectionToken, Signal } from "@angular/core";
-import { NgxCachrService } from "../services/ngx-cachr.service";
+import type { CacheStrategy } from './strategy';
 
 /**
- * The caching strategy to use.
+ * Identifies a cache entry. Keys are compared by value, so inline arrays and objects are fine.
+ *
+ * Parts must be JSON-compatible (strings, numbers, booleans, `null`, arrays, plain objects) or dates.
+ * Anything else is rejected, including `NaN`, `Infinity` and invalid dates, which JSON cannot write.
+ * A scalar is shorthand for a one-element key: `'user'` and `['user']` are the same entry.
+ *
+ * @example
+ * 'settings'
+ * ['user', 1]
+ * ['products', { category: 'books', page: 2 }]
  */
-export type CacheStrategy = 'cache-first' | 'network-first' | 'swr';
+export type CacheKey = string | number | readonly unknown[];
+
+/** Where an entry is kept. Everything is in memory; `local` and `session` also survive a reload. */
+export type StorageKind = 'memory' | 'local' | 'session';
 
 /**
- * The configuration for the cache.
+ * What to do without a network connection:
+ * - `online`: wait for the connection before every attempt.
+ * - `offlineFirst`: make the first attempt anyway (a service worker may answer), then wait.
+ * - `always`: ignore the connection, for loaders that do not use the network.
  */
-export interface CacheConfig {
-  /**
-   * A unique namespace for keys. 
-   * Needed when sharing LocalStorage with other apps on the same domain.
-   */
-  prefix: string;
+export type NetworkMode = 'online' | 'offlineFirst' | 'always';
+
+/** When to refetch: never, only if the data is stale (`true`), or always. */
+export type RefetchCondition = boolean | 'always';
+
+/** Passed to every loader. */
+export interface LoaderContext<K extends CacheKey = CacheKey> {
+  /** The key being loaded. Prefer it over reading signals, which may have changed by now. */
+  readonly key: K;
 
   /**
-   * A global version number. 
-   * If this changes (e.g., from 1 to 2), the cache will automatically 
-   * flush all persistent state to prevent schema mismatching.
+   * Aborted when the result is no longer wanted. Reading it opts in to cancellation: the request is
+   * then dropped once nothing uses it. Otherwise it finishes in the background and is cached.
    */
-  version: number;
-
-  /**
-   * Global default TTL (in milliseconds).
-   * Can be overridden per resource.
-   */
-  defaultTtl: number;
-
-  /**
-   * The default caching strategy to use if none is specified in cachedResource.
-   */
-  defaultStrategy: CacheStrategy;
-
-  /**
-   * If true, logs cache hits, misses, and invalidations to the console.
-   */
-  debug?: boolean;
-
-  /**
-   * Configuration specific to the memory cache.
-   */
-  memory?: {
-    /**
-     * The maximum number of items to keep in memory.
-     * Implements an LRU (Least Recently Used) eviction policy 
-     * to prevent memory leaks in large Single Page Apps.
-     */
-    maxEntries?: number;
-  };
-
-  /**
-   * Configuration specific to persistent storage (LocalStorage/IndexedDB).
-   */
-  storage?: {
-    /**
-     * If true, sensitive data marked as 'secure' won't be written to 
-     * persistent storage, only memory.
-     */
-    excludeSecure?: boolean;
-  };
+  readonly abortSignal: AbortSignal;
 }
 
-/**
- * A provider for the cache config.
- * 
- * @example
- * {
- *   prefix: 'my-app-v1:',
- *   version: 1,
- *   defaultTtl: 300000,
- *   defaultStrategy: 'swr',
- *   debug: false,
- * }
- * 
- * @param {Partial<CacheConfig>} config - The cache config to provide.
- */
-export type CacheConfigProvider = Partial<CacheConfig>;
+/** Loads the data for a key. May return a value or a promise. */
+export type Loader<T, K extends CacheKey = CacheKey> = (
+  context: LoaderContext<K>,
+) => T | Promise<T>;
 
-/**
- * Cache key used to resolve or store data from the cache.
- * 
- * @example
- * 'user:123'
- * 'post:456'
- * ['user:123', 'post:456']
- * ['user:123', 'post:456', 'comment:789']
- * 
- * @param {string | number | Array<string | number>} key - The cache key.
- */
-export type CacheKey = string | number | Array<string | number>;
+/** How an entry is fetched and kept. Can be set globally and per query. */
+export interface QueryPolicy {
+  /** How long data counts as fresh, in milliseconds. Fresh data is not refetched. Default: 5 minutes. */
+  staleTime: number;
 
-/**
- * Metadata for a cached entry.
- * 
- * @example
- * {
- *   createdAt: 1716796800000,
- *   ttl: 300000,
- *   tags: ['user', 'post'],
- *   version: 1,
- * }
- */
-export interface CacheMetadata {
-  createdAt: number;
-  ttl: number;
-  tags: string[];
-  version: number;
+  /** How long unused data stays in memory, in milliseconds. Default: 5 minutes. */
+  gcTime: number;
+
+  /** How to use data that is already cached. Default: `swr`. */
+  strategy: CacheStrategy;
+
+  /**
+   * How often to retry a failed load: a number, `true` for endlessly, `false` for never, or a function
+   * that receives the number of earlier failures (starting at 0) and the error. Default: 3.
+   */
+  retry: boolean | number | ((failureCount: number, error: unknown) => boolean);
+
+  /** Milliseconds to wait before a retry. Default: 1s, 2s, 4s, ... up to 30s. */
+  retryDelay: number | ((failureCount: number, error: unknown) => number);
+
+  /** What to do without a network connection. Default: `online`. */
+  networkMode: NetworkMode;
+
+  /** Refetch when the page becomes visible again. Default: `true`. */
+  refetchOnFocus: RefetchCondition;
+
+  /** Refetch when the network connection returns. Default: `true`. */
+  refetchOnReconnect: RefetchCondition;
+
+  /** Where to keep the data. Default: `memory`. Do not persist secrets. */
+  storage: StorageKind;
+
+  /** Keep the references of parts that did not change when new data arrives. Default: `true`. */
+  structuralSharing: boolean;
 }
 
-/**
- * A cached entry state.
- * 
- * @example
- * {
- *   data: { name: 'John Doe' },
- *   metadata: { createdAt: 1716796800000, ttl: 300000, tags: ['user'], version: 1 },
- * }
- * 
- * @param {T} data - The data to cache.
- * @param {CacheMetadata} metadata - The metadata for the cached entry.
- */
-export interface CacheEntry<T> {
-  /**
-   * The data to cache.
-   */
-  data: T;
-
-  /**
-   * The metadata for the cached entry.
-   */
-  metadata: CacheMetadata;
+/** Describes a query: what to load, and how to cache it. */
+export interface QueryOptions<T, K extends CacheKey = CacheKey> extends Partial<QueryPolicy> {
+  /** Identifies the entry. */
+  key: K;
+  /** Loads the data when the cache cannot provide it. */
+  loader: Loader<T, K>;
+  /** Labels for invalidating or removing related entries together. */
+  tags?: readonly string[];
 }
 
-/**
- * A cache driver.
- * 
- * @example
- * {
- *   get: async (key: string) => Promise<CacheEntry<T> | null>,
- *   set: async (key: string, entry: CacheEntry<T>) => Promise<void>,
- *   delete: async (key: string) => Promise<void>,
- *   clear: async () => Promise<void>,
- * }
- * 
- * @param {string} key - The cache key.
- * @param {CacheEntry<T>} entry - The cached entry.
- */
-export interface CacheDriver {
-  /**
-   * Get a cached entry by key.
-   * 
-   * @param {string} key - The cache key.
-   * @returns {Promise<CacheEntry<T> | null>} The cached entry or null if not found.
-   */
-  get<T>(key: string): Promise<CacheEntry<T> | null>;
+/** Describes a query and how one consumer follows it. Other consumers of the key are not affected. */
+export interface ObserverOptions<T, K extends CacheKey = CacheKey> extends QueryOptions<T, K> {
+  /** Set to `false` to fetch only when `refetch` is called. Cached data is still shown. Default: `true`. */
+  enabled?: boolean;
 
   /**
-   * Set a cached entry by key.
-   * 
-   * @param {string} key - The cache key.
-   * @param {CacheEntry<T>} entry - The cached entry.
+   * Shown until there is data, without being cached. A function receives what was shown before: use
+   * `(previous) => previous` to keep showing the last page while the next one loads.
    */
-  set<T>(key: string, entry: CacheEntry<T>): Promise<void>;
+  placeholder?: NoInfer<T> | ((previous: NoInfer<T> | undefined) => NoInfer<T> | undefined);
 
   /**
-   * Delete a cached entry by key.
-   * 
-   * @param {string} key - The cache key.
+   * Refetch every so many milliseconds. A function can decide by the current state, for example to
+   * stop when a job is done. Default: `false`.
    */
-  delete(key: string): Promise<void>;
+  refetchInterval?: number | false | ((state: ObserverState<NoInfer<T>>) => number | false);
 
-  /**
-   * Clear all cached entries.
-   */
-  clear(): Promise<void>;
+  /** Continue `refetchInterval` while the page is hidden. Default: `false`. */
+  refetchInBackground?: boolean;
 }
 
-/**
- * Options for a cached resource.
- * 
- * @example
- * {
- *   key: 'user:123',
- *   loader: async () => Promise<User>,
- *   ttl: 300000,
- *   strategy: 'swr',
- *   tags: ['user'],
- *   storage: 'memory',
- * }
- */
-export interface CachedResourceOptions<T> {
-  /**
-   * The cache key.
-   */
-  key: CacheKey;
-
-  /**
-   * The loader function to fetch the data.
-   */
-  loader: () => Promise<T>;
-
-  /**
-   * The time-to-live for the cached entry.
-   */
-  ttl?: number; // Default 5 mins
-
-  /**
-   * The caching strategy to use.
-   */
-  strategy?: 'cache-first' | 'network-first' | 'swr';
-
-  /**
-   * The tags for the cached entry.
-   */
-  tags?: string[];
-
-  /**
-   * The storage to use for the cached entry.
-   */
-  storage?: 'memory' | 'local' | 'session';
+/** The state of a cache entry. `status` describes the data, `fetchStatus` describes the request. */
+export interface QueryState<T = unknown> {
+  /** `pending` until there is data or an error. */
+  readonly status: 'pending' | 'success' | 'error';
+  /** `paused` while waiting for the network. */
+  readonly fetchStatus: 'idle' | 'fetching' | 'paused';
+  /** The last known data. It is kept when a later fetch fails. */
+  readonly data: T | undefined;
+  /** When `data` was written, or `undefined` if there is none yet. */
+  readonly dataUpdatedAt: number | undefined;
+  /** How often `data` was written or reset. */
+  readonly dataUpdateCount: number;
+  /** The last error, or `null`. Cleared by the next success. */
+  readonly error: unknown;
+  /** Failed attempts of the current or last fetch. */
+  readonly failureCount: number;
+  /** Why the latest attempt failed, or `null`. */
+  readonly failureReason: unknown;
+  /** Whether the data was marked stale explicitly. */
+  readonly isInvalidated: boolean;
 }
 
-/**
- * A cached resource.
- * 
- * @example
- * {
- *   data: { name: 'John Doe' },
- *   status: 'idle',
- *   error: null,
- *   mutate: (newData: User) => void,
- *   invalidate: () => void,
- * }
- */
-export interface CachedResource<T> {
-  /**
-   * The data for the cached resource.
-   */
-  data: Signal<T | undefined>;
-
-  /**
-   * The status of the cached resource.
-   */
-  status: Signal<'idle' | 'loading' | 'revalidating' | 'error' | 'success'>;
-
-  /**
-   * The error for the cached resource.
-   */
-  error: Signal<unknown>;
-
-  /**
-   * The function to mutate the cached resource.
-   */
-  mutate: (newData: T) => void;
-
-  /**
-   * The function to invalidate the cached resource.
-   */
-  invalidate: () => void;
+/** The state of a cache entry, as shown to one consumer. */
+export interface ObserverState<T = unknown> extends QueryState<T> {
+  /** Whether `data` is the placeholder. */
+  readonly isPlaceholder: boolean;
 }
 
-/**
- * A snapshot of the cache.
- */
-export interface CacheSnapshot {
-  keys: string[];
-  memory: Record<string, CacheEntry<any>>;
-  pending: string[];
+/** Selects cache entries. Conditions are combined; an empty filter selects everything. */
+export interface QueryFilter {
+  /** Selects entries whose key starts with this key. */
+  key?: CacheKey;
+  /** Selects only the entry with exactly this `key`. */
+  exact?: boolean;
+  /** Selects entries with at least one of these tags. */
+  tags?: readonly string[];
 }
 
-/**
- * The injection token for the cache config.
- */
-export const CACHE_CONFIG = new InjectionToken<CacheConfig>('CACHE_CONFIG');
+/** A key prefix, or a filter for more control. */
+export type QueryTarget = CacheKey | QueryFilter;
+
+/** What identifies an entry, in memory or on disk. */
+export interface EntryIdentity {
+  /** The key as it was given. */
+  readonly key: CacheKey;
+  /** The key as a string. Equal keys have equal hashes. */
+  readonly hash: string;
+  /** The labels of the entry. */
+  readonly tags: readonly string[];
+}
+
+/** A change to the state of an entry. */
+export type QueryTransition =
+  | 'fetch'
+  | 'failure'
+  | 'pause'
+  | 'resume'
+  | 'success'
+  | 'error'
+  | 'cancel'
+  | 'set'
+  | 'invalidate'
+  | 'reset';
+
+/** Something that happened to an entry. */
+export interface CacheEvent extends EntryIdentity {
+  /** What happened. `observers`: consumers came, left, or were enabled or disabled. */
+  readonly type: 'added' | 'removed' | 'observers' | QueryTransition;
+  /** The state afterwards. */
+  readonly state: QueryState;
+}
+
+/** A point-in-time description of an entry, for debugging. */
+export interface QuerySnapshot extends EntryIdentity {
+  /** The current state. */
+  readonly state: QueryState;
+  /** How many consumers are using the entry. */
+  readonly observers: number;
+  /** Whether a consumer is enabled, so that invalidating the entry refetches it. */
+  readonly isActive: boolean;
+  /** Whether the data is stale or missing. */
+  readonly isStale: boolean;
+  /** The policy in effect. */
+  readonly policy: Readonly<QueryPolicy>;
+}

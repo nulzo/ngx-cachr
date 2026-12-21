@@ -1,88 +1,21 @@
-# Hello World Example
+---
+title: Getting started
+---
 
-This tutorial demonstrates the simplest possible usage of `ngx-cachr` to fetch and display a "Hello World" message from an API.
+# Getting started
 
-## 1. Setup
+This example loads a greeting, caches it, and keeps it across page reloads.
 
-First, ensure you have provided the `NgxCachrService` in your application config:
+<iframe src="../demo/#/hello-world" title="Live demo" width="100%" height="260"></iframe>
 
-```typescript
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideNgxCachr } from 'ngx-cachr';
+{@includeCode ../examples/gallery/src/app/hello-world.ts}
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideNgxCachr({
-      debug: true // Enable logs to see caching in action
-    })
-  ]
-};
-```
+Source: [hello-world.ts](../examples/gallery/src/app/hello-world.ts)
 
-## 2. The Component
+What to expect:
 
-We'll create a standalone component that fetches a greeting.
+1. **First load**: "Loading..." for one second, then the greeting.
+2. **Reload within a minute**: the greeting is there immediately, restored from `localStorage`.
+3. **Refresh**: a new greeting is loaded. The old one stays visible until it arrives.
 
-```typescript
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { cachedResource } from 'ngx-cachr';
-
-@Component({
-  selector: 'app-hello-world',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
-    <h1>Hello World Demo</h1>
-
-    @if (greeting.status() === 'loading') {
-      <p>Loading greeting...</p>
-    } 
-    
-    @if (greeting.error()) {
-      <p style="color: red">Failed to load: {{ greeting.error() }}</p>
-    }
-
-    @if (greeting.data()) {
-      <div class="card">
-        <h2>{{ greeting.data()?.message }}</h2>
-        <p>Generated at: {{ greeting.data()?.timestamp | date:'medium' }}</p>
-      </div>
-      
-      <button (click)="greeting.invalidate()">Refresh (Invalidate Cache)</button>
-    }
-  `,
-  styles: [`
-    .card {
-      border: 1px solid #ccc;
-      padding: 1rem;
-      border-radius: 4px;
-      margin-bottom: 1rem;
-    }
-  `]
-})
-export class HelloWorldComponent {
-  // Define the resource
-  greeting = cachedResource({
-    key: 'greeting', // Unique key for this data
-    loader: async () => {
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Return mock data
-      return {
-        message: 'Hello from the server!',
-        timestamp: Date.now()
-      };
-    },
-    ttl: 60 * 1000 // Cache for 1 minute
-  });
-}
-```
-
-## 3. What to Expect
-
-1.  **First Load**: You will see "Loading greeting..." for 1 second. Then the card appears.
-2.  **Refresh Page**: If you refresh the browser within 1 minute, the data will appear **instantly** because it is served from LocalStorage/Memory.
-3.  **Invalidate**: Clicking "Refresh" invalidates the cache key `'greeting'`, causing a re-fetch from the "server".
+To watch the cache at work, turn on logging with `provideNgxCachr({ debug: true })` in the providers of your application, and open the browser's console.

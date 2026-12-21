@@ -1,0 +1,90 @@
+<section class="section">
+  <div class="heading">
+    <h2 class="title"><cachr-query-key [key]="query().key" /></h2>
+    <cachr-status class="pill" [status]="status()" />
+  </div>
+  <dl class="facts">
+    <dt>Updated</dt>
+    <dd>
+      @let updatedAt = state().dataUpdatedAt;
+      @if (updatedAt !== undefined) {
+        {{ updatedAt | date: 'mediumTime' }}, {{ age(updatedAt) }}
+      } @else {
+        never
+      }
+    </dd>
+    <dt>Stays fresh</dt>
+    <dd>{{ freshness() }}</dd>
+    <dt>Used by</dt>
+    <dd>
+      {{ query().observers }} {{ query().observers === 1 ? 'consumer' : 'consumers' }}
+      {{ query().observers && !query().isActive ? '(disabled)' : '' }}
+    </dd>
+    <dt>Kept when unused</dt>
+    <dd>{{ duration(query().policy.gcTime) }}</dd>
+    <dt>Strategy</dt>
+    <dd>{{ query().policy.strategy }}</dd>
+    <dt>Storage</dt>
+    <dd>{{ query().policy.storage }}</dd>
+    @if (query().tags.length) {
+      <dt>Tags</dt>
+      <dd>{{ query().tags.join(', ') }}</dd>
+    }
+    @if (state().failureCount) {
+      <dt>Failed attempts</dt>
+      <dd>{{ state().failureCount }}</dd>
+    }
+  </dl>
+</section>
+
+<section class="section">
+  <div class="heading"><h3>Actions</h3></div>
+  <div class="actions">
+    @if (canCancel()) {
+      <button type="button" class="button" data-tone="idle" (click)="actions.cancel(query())">
+        Cancel
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="button"
+        [attr.data-tone]="query().isActive ? 'fetching' : 'stale'"
+        (click)="actions.invalidate(query())"
+      >
+        {{ query().isActive ? 'Refetch' : 'Mark stale' }}
+      </button>
+    }
+    @if (query().observers) {
+      <button type="button" class="button" data-tone="idle" (click)="actions.reset(query())">
+        Reset
+      </button>
+      @for (option of simulations; track option.kind) {
+        <button
+          type="button"
+          class="button"
+          [attr.data-tone]="option.tone"
+          [attr.aria-pressed]="simulation() === option.kind"
+          (click)="toggle(option.kind)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    } @else {
+      <button type="button" class="button" data-tone="error" (click)="actions.remove(query())">
+        Remove
+      </button>
+    }
+  </div>
+</section>
+
+@if (failure(); as failure) {
+  <cachr-value-section heading="Error" [value]="failure.reason" />
+}
+@if (state().dataUpdatedAt !== undefined) {
+  <cachr-value-section
+    heading="Data"
+    [value]="state().data"
+    [editable]="true"
+    (edited)="actions.setData(query(), $event)"
+  />
+}

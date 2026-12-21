@@ -1,0 +1,10 @@
+dist
+out-tsc
+coverage
+docs
+examples/pokemon-api
+.angular
+package-lock.json
+tutorials
+generated-docs
+LICENSE.md

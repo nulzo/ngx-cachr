@@ -1,0 +1,55 @@
+@if (children(); as items) {
+  <button
+    type="button"
+    class="toggle"
+    [attr.aria-expanded]="isExpanded()"
+    (click)="isExpanded.set(!isExpanded())"
+  >
+    @if (label(); as label) {
+      <span class="label">{{ label }}</span>
+    }
+    <span class="muted">{{ text() }}</span>
+  </button>
+  @if (isExpanded()) {
+    <ul>
+      @for (child of visible(); track child.key) {
+        <li>
+          <cachr-value-tree
+            [label]="child.label"
+            [value]="child.value"
+            [editable]="canEditChildren()"
+            (edited)="replaceChild(child.key, $event)"
+          />
+        </li>
+      }
+    </ul>
+    @if (items.length > limit()) {
+      <button type="button" class="more" (click)="showMore()">
+        Show more ({{ limit() }} of {{ items.length }})
+      </button>
+    }
+  }
+} @else {
+  <span class="leaf">
+    @if (label(); as label) {
+      <span class="label">{{ label }}</span>
+    }
+    @if (isEditing()) {
+      <input
+        #editor
+        class="field"
+        step="any"
+        [type]="type() === 'number' ? 'number' : 'text'"
+        [value]="value()"
+        [attr.aria-label]="'New value of ' + (label() ?? 'the data')"
+        (keydown.enter)="commit(editor)"
+        (keydown.escape)="cancel($event)"
+        (blur)="commit(editor)"
+      />
+    } @else if (canEdit()) {
+      <button type="button" title="Edit" [class]="type()" (click)="edit()">{{ text() }}</button>
+    } @else {
+      <span [class]="type()">{{ text() }}</span>
+    }
+  </span>
+}

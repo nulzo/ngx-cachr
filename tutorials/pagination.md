@@ -1,100 +1,31 @@
-# Pagination & Infinite Scroll
+---
+title: Pagination and infinite scroll
+---
 
-This tutorial shows how to implement a paginated list using reactive parameters with `cachedResource`.
+# Pagination and infinite scroll
 
-## The Service Layer
+There are two ways to show a long list: one page at a time, or one growing list.
 
-It is best practice to wrap your data fetching logic in a service.
+## One page at a time
 
-```typescript
-// post.service.ts
-import { Injectable } from '@angular/core';
-import { cachedResource } from 'ngx-cachr';
+Put the page number in the key. Each page then has its own cache entry, and going back is instant.
 
-interface Post {
-  id: number;
-  title: string;
-}
+<iframe src="../demo/#/pages" title="Live demo" width="100%" height="400"></iframe>
 
-@Injectable({ providedIn: 'root' })
-export class PostService {
-  
-  getPosts(page: () => number) {
-    return cachedResource(() => ({
-      // The key includes the page number, creating a unique cache entry per page
-      key: ['posts', page()], 
-      loader: async () => {
-        const p = page();
-        const response = await fetch(`https://jsonplaceholder.typicode.com/posts?_page=${p}&_limit=5`);
-        return await response.json() as Post[];
-      },
-      ttl: 5 * 60 * 1000 // 5 minutes per page
-    }));
-  }
-}
-```
+{@includeCode ../examples/gallery/src/app/pages.ts}
 
-## The Component
+Source: [pages.ts](../examples/gallery/src/app/pages.ts)
 
-We use a `signal` to track the current page. Since `cachedResource` is reactive, updating the page signal automatically triggers a fetch for the new data.
+## One growing list
 
-```typescript
-// post-list.component.ts
-import { Component, inject, signal, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { PostService } from './post.service';
+`injectInfiniteQuery` collects the pages in one cache entry. `getNextPageParam` finds the way from one page to the next, and returns `undefined` at the end.
 
-@Component({
-  selector: 'app-post-list',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
-    <h2>Paginated Posts</h2>
+<iframe src="../demo/#/feed" title="Live demo" width="100%" height="400"></iframe>
 
-    <div class="controls">
-      <button (click)="prev()" [disabled]="page() === 1">Previous</button>
-      <span>Page {{ page() }}</span>
-      <button (click)="next()">Next</button>
-    </div>
+{@includeCode ../examples/gallery/src/app/feed.ts}
 
-    <div class="status-bar">
-      @if (posts.status() === 'loading') {
-        <span class="loader">Loading...</span>
-      } @else if (posts.status() === 'revalidating') {
-        <span class="revalidating">Updating...</span>
-      }
-    </div>
+Source: [feed.ts](../examples/gallery/src/app/feed.ts)
 
-    <ul class="list">
-      @for (post of posts.data(); track post.id) {
-        <li>
-          <strong>{{ post.id }}</strong>: {{ post.title }}
-        </li>
-      }
-    </ul>
-  `
-})
-export class PostListComponent {
-  postService = inject(PostService);
-  
-  // Reactive state for pagination
-  page = signal(1);
+The next page loads when the end of the list scrolls into view. After an error, the user has to ask for it: loading automatically would repeat the failing request over and over.
 
-  // Automatically updates when page() changes
-  posts = this.postService.getPosts(this.page);
-
-  next() {
-    this.page.update(p => p + 1);
-  }
-
-  prev() {
-    this.page.update(p => Math.max(1, p - 1));
-  }
-}
-```
-
-## Caching Behavior
-
-1.  **Navigation**: Click "Next" to go to Page 2. The data loads.
-2.  **Back**: Click "Previous" to go back to Page 1. The data loads **instantly** because `['posts', 1]` is still in the cache.
-3.  **Stale-While-Revalidate**: If the cache is stale (older than TTL), the cached posts show immediately, while a background fetch updates them. You might see the "Updating..." indicator briefly.
+When the list is refetched, all of its pages are, one after another. For very long lists, set `maxPages` to limit how many are kept. To let the user scroll back to pages that were dropped, add `getPreviousPageParam` and call `fetchPreviousPage`.

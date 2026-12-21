@@ -1,0 +1,41 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "ngx-cachr",
+  "entryPoints": [
+    "projects/ngx-cachr/src/public-api.ts",
+    "projects/ngx-cachr/devtools/src/public-api.ts"
+  ],
+  "tsconfig": "projects/ngx-cachr/tsconfig.docs.json",
+  "projectDocuments": [
+    "tutorials/hello-world.md",
+    "tutorials/service-architecture.md",
+    "tutorials/search.md",
+    "tutorials/pagination.md",
+    "tutorials/mutations.md",
+    "tutorials/polling.md",
+    "tutorials/persistence.md",
+    "tutorials/testing.md",
+    "tutorials/devtools.md",
+    "CHANGELOG.md"
+  ],
+  "out": "generated-docs",
+  "customCss": "scripts/docs-site/version-menu.css",
+  "customJs": "scripts/docs-site/version-menu.js",
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "navigationLinks": {
+    "GitHub": "https://github.com/nulzo/ngx-cachr"
+  },
+  "treatWarningsAsErrors": true,
+  "compilerOptions": {
+    "inlineSources": false
+  },
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": ["Function", "Class", "Interface", "TypeAlias", "Property", "Method"]
+}
